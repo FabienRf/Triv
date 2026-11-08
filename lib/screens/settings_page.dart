@@ -11,7 +11,7 @@ import '../data/database/app_database.dart';
 import '../l10n/l10n.dart';
 
 /// Version de l'application (synchronisée avec pubspec.yaml).
-const String appVersion = '1.1.0';
+const String appVersion = '4.0';
 
 /// Paramètres : prénom, apparence (thème sombre, couleur principale), langue
 /// de l'application et export / import complet des données (fichier JSON
