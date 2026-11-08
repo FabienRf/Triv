@@ -836,17 +836,59 @@ abstract class AppLocalizations {
   /// **'Nom'**
   String get nameField;
 
-  /// No description provided for @servingSizeField.
-  ///
-  /// In fr, this message translates to:
-  /// **'Portion (ex. 1 bol, 100 g)'**
-  String get servingSizeField;
-
   /// No description provided for @invalidFoodValues.
   ///
   /// In fr, this message translates to:
   /// **'Renseignez un nom et des valeurs valides.'**
   String get invalidFoodValues;
+
+  /// No description provided for @editFoodTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l\'aliment'**
+  String get editFoodTitle;
+
+  /// No description provided for @deleteFoodQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cet aliment ?'**
+  String get deleteFoodQuestion;
+
+  /// No description provided for @foodModified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aliment modifié.'**
+  String get foodModified;
+
+  /// No description provided for @foodDeleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aliment supprimé.'**
+  String get foodDeleted;
+
+  /// No description provided for @sectionFavorites.
+  ///
+  /// In fr, this message translates to:
+  /// **'Favoris'**
+  String get sectionFavorites;
+
+  /// No description provided for @sectionRecents.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récents'**
+  String get sectionRecents;
+
+  /// No description provided for @sectionBase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Base'**
+  String get sectionBase;
+
+  /// No description provided for @noRecentFoods.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun aliment récent.'**
+  String get noRecentFoods;
 
   /// No description provided for @goalsHint.
   ///

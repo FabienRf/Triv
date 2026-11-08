@@ -401,3 +401,21 @@ const List<SeedFood> foodSeed = [
   SeedFood(name: 'Blood sausage (boudin noir)', calories: 379, protein: 15, fat: 34, carbs: 3, servingSize: '100 g'),
   SeedFood(name: 'Liverwurst', calories: 326, protein: 15, fat: 28, carbs: 2, servingSize: '100 g'),
 ];
+
+/// Aliments classiques de base (lait, oeuf, pain, ...), affiches par defaut
+/// lorsqu'aucun historique n'est encore disponible (premier lancement).
+/// Ces ent correspondent a des ent deja presents dans [foodSeed] et sont
+/// egalement inseres a la demande par [AppDatabase.ensureBaseFoods].
+const List<SeedFood> baseFoodSeed = [
+  SeedFood(name: 'Whole milk', calories: 61, protein: 3.2, fat: 3.3, carbs: 4.8, servingSize: '100 g'),
+  SeedFood(name: 'Whole egg', calories: 143, protein: 12.6, fat: 9.5, carbs: 0.7, servingSize: '100 g'),
+  SeedFood(name: 'White bread', calories: 265, protein: 9, fat: 3.2, carbs: 49, servingSize: '100 g'),
+  SeedFood(name: 'White rice', calories: 365, protein: 7.1, fat: 0.7, carbs: 80, servingSize: '100 g'),
+  SeedFood(name: 'White pasta (dry)', calories: 371, protein: 13, fat: 1.5, carbs: 75, servingSize: '100 g'),
+  SeedFood(name: 'Potato', calories: 77, protein: 2, fat: 0.1, carbs: 17.5, servingSize: '100 g'),
+  SeedFood(name: 'Chicken breast', calories: 165, protein: 31, fat: 3.6, carbs: 0, servingSize: '100 g'),
+  SeedFood(name: 'Banana', calories: 89, protein: 1.1, fat: 0.3, carbs: 23, servingSize: '100 g'),
+  SeedFood(name: 'Apple', calories: 52, protein: 0.3, fat: 0.2, carbs: 14, servingSize: '100 g'),
+  SeedFood(name: 'Butter', calories: 717, protein: 0.9, fat: 81, carbs: 0.1, servingSize: '100 g'),
+  SeedFood(name: 'Olive oil', calories: 884, protein: 0, fat: 100, carbs: 0, servingSize: '100 g'),
+];

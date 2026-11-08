@@ -247,6 +247,43 @@ class AppDatabase extends _$AppDatabase {
   Future<void> ensureFoodSeed() async {
     await _seedFoods();
     await _backfillFrenchNames();
+    await ensureBaseFoods();
+  }
+
+  /// Insere les 12 aliments classiques de base s'ils sont absents (par nom).
+  /// Idempotent : un aliment deja present n'est pas duplique.
+  Future<void> ensureBaseFoods() async {
+    for (final seed in baseFoodSeed) {
+      final existing = await (select(foods)
+            ..where((t) => t.name.equals(seed.name)))
+        .getSingleOrNull();
+      if (existing != null) continue;
+      await into(foods).insert(
+        FoodsCompanion.insert(
+          name: seed.name,
+          nameFr: Value(foodNamesFr[seed.name]),
+          calories: seed.calories,
+          protein: seed.protein,
+          fat: seed.fat,
+          carbs: seed.carbs,
+          servingSize: Value(seed.servingSize),
+        ),
+      );
+    }
+  }
+
+  /// Les 12 aliments classiques de base, dans l'ordre de [baseFoodSeed].
+  /// Retourne uniquement ceux presents en base (idempotent avec
+  /// [ensureBaseFoods]).
+  Future<List<Food>> baseFoods() async {
+    final result = <Food>[];
+    for (final seed in baseFoodSeed) {
+      final row = await (select(foods)
+            ..where((t) => t.name.equals(seed.name)))
+        .getSingleOrNull();
+      if (row != null) result.add(row);
+    }
+    return result;
   }
 
   // ---------------------------------------------------------------------
@@ -524,6 +561,58 @@ class AppDatabase extends _$AppDatabase {
     }).toList();
   }
 
+  /// Aliments utilises recemment, du plus recent au plus ancien.
+  ///
+  /// Se base sur les lignes [MealItems] les plus recentes.
+  Future<List<Food>> recentFoods({int limit = 20}) async {
+    final items = await (select(mealItems)
+          ..orderBy([(t) => OrderingTerm.desc(t.id)])
+          ..limit(100))
+        .get();
+    if (items.isEmpty) return const [];
+    final seen = <int>{};
+    final ids = <int>[];
+    for (final item in items) {
+      if (seen.add(item.foodId)) {
+        ids.add(item.foodId);
+        if (ids.length >= limit) break;
+      }
+    }
+    final result = await (select(foods)..where((t) => t.id.isIn(ids))).get();
+    result.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+    return result;
+  }
+
+  /// Aliments les plus frequents sur les [days] derniers jours.
+  Future<List<Food>> favoriteFoods({int days = 10, int limit = 10}) async {
+    final start = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day - days,
+    );
+    final mealRows = await (select(meals)
+          ..where((t) => t.day.isBiggerOrEqualValue(start)))
+        .get();
+    if (mealRows.isEmpty) return const [];
+    final mealIds = mealRows.map((m) => m.id).toSet().cast<int>();
+    final items = await (select(mealItems)
+          ..where((t) => t.mealId.isIn(mealIds)))
+        .get();
+    if (items.isEmpty) return const [];
+    final counts = <int, int>{};
+    for (final item in items) {
+      counts[item.foodId] = (counts[item.foodId] ?? 0) + 1;
+    }
+    final sorted = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final topIds =
+        sorted.take(limit).map((e) => e.key).toList().cast<int>();
+    final result =
+        await (select(foods)..where((t) => t.id.isIn(topIds))).get();
+    result.sort((a, b) => topIds.indexOf(a.id).compareTo(topIds.indexOf(b.id)));
+    return result;
+  }
+
   Future<Food> addFood({
     required String name,
     String? nameFr,
@@ -544,6 +633,33 @@ class AppDatabase extends _$AppDatabase {
           servingSize: Value(servingSize),
         ),
       );
+
+  Future<void> updateFood({
+    required int id,
+    required String name,
+    String? nameFr,
+    required double calories,
+    required double protein,
+    required double fat,
+    required double carbs,
+    String? servingSize,
+  }) async {
+    await (update(foods)..where((t) => t.id.equals(id))).write(
+      FoodsCompanion(
+        name: Value(name),
+        nameFr: Value(nameFr),
+        calories: Value(calories),
+        protein: Value(protein),
+        fat: Value(fat),
+        carbs: Value(carbs),
+        servingSize: Value(servingSize),
+      ),
+    );
+  }
+
+  Future<void> deleteFood(int id) async {
+    await (delete(foods)..where((t) => t.id.equals(id))).go();
+  }
 
   Future<void> saveMeal({
     int? id,

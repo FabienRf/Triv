@@ -416,10 +416,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String get nameField => 'Nom';
 
   @override
-  String get servingSizeField => 'Portion (ex. 1 bol, 100 g)';
+  String get invalidFoodValues => 'Renseignez un nom et des valeurs valides.';
 
   @override
-  String get invalidFoodValues => 'Renseignez un nom et des valeurs valides.';
+  String get editFoodTitle => 'Modifier l\'aliment';
+
+  @override
+  String get deleteFoodQuestion => 'Supprimer cet aliment ?';
+
+  @override
+  String get foodModified => 'Aliment modifié.';
+
+  @override
+  String get foodDeleted => 'Aliment supprimé.';
+
+  @override
+  String get sectionFavorites => 'Favoris';
+
+  @override
+  String get sectionRecents => 'Récents';
+
+  @override
+  String get sectionBase => 'Base';
+
+  @override
+  String get noRecentFoods => 'Aucun aliment récent.';
 
   @override
   String get goalsHint => 'En grammes pour les macronutriments.';

@@ -78,6 +78,9 @@ class _AddMealPageState extends State<AddMealPage> {
   late TimeOfDay _time;
   String _search = '';
   List<Food> _foods = const [];
+  List<Food> _favorites = const [];
+  List<Food> _recents = const [];
+  List<Food> _base = const [];
   final Map<int, _SelectedItem> _selected = {};
   bool _loaded = false;
   bool _saving = false;
@@ -122,9 +125,41 @@ class _AddMealPageState extends State<AddMealPage> {
   }
 
   Future<void> _refreshFoods() async {
-    final foods = await widget.database.searchFoods(_search);
+    final q = _search.trim();
+    if (q.length >= 2) {
+      // Recherche texte : on affiche l'ensemble des aliments correspondants.
+      final foods = await widget.database.searchFoods(q);
+      if (!mounted) return;
+      setState(() {
+        _foods = foods;
+        _favorites = const [];
+        _recents = const [];
+      });
+      return;
+    }
+
+    // Par defaut : seulement les favoris (10 derniers jours) et les recents
+    // (20 derniers aliments utilises), sans la liste complete.
+    final favorites = await widget.database.favoriteFoods(days: 10, limit: 10);
+    final recents = await widget.database.recentFoods(limit: 20);
+    final favIds = favorites.map((f) => f.id).toSet();
+    final newRecents =
+        recents.where((f) => !favIds.contains(f.id)).toList();
+
+    // Aucun historique : on propose les aliments classiques de base
+    // (lait, oeuf, pain, ...) en attendant les premiers repas.
+    if (favorites.isEmpty && recents.isEmpty) {
+      _base = await widget.database.baseFoods();
+    } else {
+      _base = const [];
+    }
+
     if (!mounted) return;
-    setState(() => _foods = foods);
+    setState(() {
+      _foods = const [];
+      _favorites = favorites;
+      _recents = newRecents;
+    });
   }
 
   void _onSearchChanged(String value) {
@@ -293,7 +328,6 @@ class _AddMealPageState extends State<AddMealPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final l10n = context.l10n;
 
     return Scaffold(
@@ -398,7 +432,8 @@ class _AddMealPageState extends State<AddMealPage> {
                 ),
               ),
             ),
-            // 4.4 Aliments sauvegardés (résultats de la recherche)
+            // 4.4 Aliments : favoris/recents par defaut, recherche a partir
+            // de 2 caracteres.
             if (!_loaded)
               const SliverToBoxAdapter(
                 child: SizedBox(
@@ -406,26 +441,10 @@ class _AddMealPageState extends State<AddMealPage> {
                   child: Center(child: CircularProgressIndicator()),
                 ),
               )
-            else if (_foods.isEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    l10n.noFoodFound,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              )
+            else if (_search.trim().length >= 2)
+              _buildSearchResults()
             else
-              SliverPadding(
-                padding: const EdgeInsets.only(top: 4),
-                sliver: SliverList.builder(
-                  itemCount: _foods.length,
-                  itemBuilder: (context, index) => _foodTile(_foods[index]),
-                ),
-              ),
+              _buildDefaultSections(),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
         ),
@@ -472,47 +491,235 @@ class _AddMealPageState extends State<AddMealPage> {
     );
   }
 
+  Widget _buildSearchResults() {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    if (_foods.isEmpty) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        sliver: SliverToBoxAdapter(
+          child: Text(
+            l10n.noFoodFound,
+            style: textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.only(top: 4),
+      sliver: SliverList.builder(
+        itemCount: _foods.length,
+        itemBuilder: (context, index) => _foodTile(_foods[index]),
+      ),
+    );
+  }
+
+  Widget _buildDefaultSections() {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final slivers = <Widget>[];
+
+    if (_favorites.isNotEmpty) {
+      slivers.add(_sectionHeader(l10n.sectionFavorites));
+      slivers.add(SliverPadding(
+        padding: const EdgeInsets.only(top: 4),
+        sliver: SliverList.builder(
+          itemCount: _favorites.length,
+          itemBuilder: (context, index) => _foodTile(_favorites[index]),
+        ),
+      ));
+    }
+
+    if (_recents.isNotEmpty) {
+      slivers.add(_sectionHeader(l10n.sectionRecents));
+      slivers.add(SliverPadding(
+        padding: const EdgeInsets.only(top: 4),
+        sliver: SliverList.builder(
+          itemCount: _recents.length,
+          itemBuilder: (context, index) => _foodTile(_recents[index]),
+        ),
+      ));
+    }
+
+    // Aucun historique : section "Base" avec les aliments classiques.
+    if (slivers.isEmpty && _base.isNotEmpty) {
+      slivers.add(_sectionHeader(l10n.sectionBase));
+      slivers.add(SliverPadding(
+        padding: const EdgeInsets.only(top: 4),
+        sliver: SliverList.builder(
+          itemCount: _base.length,
+          itemBuilder: (context, index) => _foodTile(_base[index]),
+        ),
+      ));
+    }
+
+    if (slivers.isEmpty) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        sliver: SliverToBoxAdapter(
+          child: Text(
+            l10n.noRecentFoods,
+            style: textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SliverMainAxisGroup(slivers: slivers);
+  }
+
+  Widget _sectionHeader(String title) {
+    final textTheme = Theme.of(context).textTheme;
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      sliver: SliverToBoxAdapter(
+        child: Text(
+          title,
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _foodTile(Food food) {
     final textTheme = Theme.of(context).textTheme;
     final l10n = context.l10n;
     final added = _selected.containsKey(food.id);
-    return ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-      leading: CircleAvatar(
-        radius: 15,
-        backgroundColor: added
-            ? AppColors.primaryContainer
-            : AppColors.surfaceContainerHigh,
-        child: Icon(
-          Icons.restaurant_menu,
-          size: 15,
-          color: added ? AppColors.onPrimaryContainer : AppColors.textSecondary,
-        ),
-      ),
-      title: Text(
-        foodNameLocalized(food.name, food.nameFr),
-        style: textTheme.bodyMedium?.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: added ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-      subtitle: Text(
-        '${food.servingSize ?? l10n.oneServing} · '
-        '${formatNumber(food.calories)} kcal · '
-        '${l10n.macroProteinLetter} ${formatNumber(food.protein)} '
-        '${l10n.macroFatLetter} ${formatNumber(food.fat)} '
-        '${l10n.macroCarbsLetter} ${formatNumber(food.carbs)}',
-        style: textTheme.bodySmall?.copyWith(
-          color: AppColors.textSecondary,
-        ),
-      ),
-      trailing: Icon(
-        added ? Icons.check_circle : Icons.add_circle_outline,
-        color: added ? AppColors.success : AppColors.primary,
-      ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
       onTap: () => _addItem(food),
+      onLongPress: () => _showFoodOptions(food),
+      child: ListTile(
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+        leading: CircleAvatar(
+          radius: 15,
+          backgroundColor: added
+              ? AppColors.primaryContainer
+              : AppColors.surfaceContainerHigh,
+          child: Icon(
+            Icons.restaurant_menu,
+            size: 15,
+            color: added ? AppColors.onPrimaryContainer : AppColors.textSecondary,
+          ),
+        ),
+        title: Text(
+          foodNameLocalized(food.name, food.nameFr),
+          style: textTheme.bodyMedium?.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: added ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+        subtitle: Text(
+          '100 g · '
+          '${formatNumber(food.calories)} kcal · '
+          '${l10n.macroProteinLetter} ${formatNumber(food.protein)} '
+          '${l10n.macroFatLetter} ${formatNumber(food.fat)} '
+          '${l10n.macroCarbsLetter} ${formatNumber(food.carbs)}',
+          style: textTheme.bodySmall?.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        trailing: Icon(
+          added ? Icons.check_circle : Icons.add_circle_outline,
+          color: added ? AppColors.success : AppColors.primary,
+        ),
+        onTap: null,
+      ),
+    );
+  }
+
+  /// Affiche le menu « Modifier / Supprimer » après une longue pression sur
+  /// un aliment de la liste des aliments sauvegardés.
+  Future<void> _showFoodOptions(Food food) async {
+    final l10n = context.l10n;
+    final choice = await showDialog<String?>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(foodNameLocalized(food.name, food.nameFr)),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(context).pop('edit'),
+            child: Row(
+              children: [
+                const Icon(Icons.edit_outlined),
+                const SizedBox(width: 8),
+                Text(l10n.edit),
+              ],
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(context).pop('delete'),
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, color: AppColors.error),
+                const SizedBox(width: 8),
+                Text(l10n.delete, style: TextStyle(color: AppColors.error)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'edit') {
+      _editFood(food);
+    } else if (choice == 'delete') {
+      _deleteFood(food);
+    }
+  }
+
+  /// Ouvre la fiche de l'aliment pré-remplie pour modification.
+  Future<void> _editFood(Food food) async {
+    final l10n = context.l10n;
+    final updated = await showNewFoodSheet(
+      context,
+      database: widget.database,
+      food: food,
+    );
+    if (updated == null || !mounted) return;
+    _refreshFoods();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.foodModified)),
+    );
+  }
+
+  /// Supprime un aliment après confirmation, pour éviter les suppressions
+  /// accidentelles.
+  Future<void> _deleteFood(Food food) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteFoodQuestion),
+        content: Text(foodNameLocalized(food.name, food.nameFr)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await widget.database.deleteFood(food.id);
+    _refreshFoods();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.foodDeleted)),
     );
   }
 
