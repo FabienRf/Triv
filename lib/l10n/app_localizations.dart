@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -488,6 +485,186 @@ abstract class AppLocalizations {
   /// **'Triv — données 100% locales'**
   String get appLocalData;
 
+  /// No description provided for @hydration.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hydratation'**
+  String get hydration;
+
+  /// No description provided for @waterGoal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif d\'eau'**
+  String get waterGoal;
+
+  /// No description provided for @waterGoalMl.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif journalier (ml)'**
+  String get waterGoalMl;
+
+  /// No description provided for @waterCustomAmount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quantité personnalisée (ml)'**
+  String get waterCustomAmount;
+
+  /// No description provided for @waterTodayTotal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd\'hui'**
+  String get waterTodayTotal;
+
+  /// No description provided for @waterAvg7d.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moy. 7 jours'**
+  String get waterAvg7d;
+
+  /// No description provided for @waterGoalReached.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif atteint'**
+  String get waterGoalReached;
+
+  /// No description provided for @waterRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ml} ml restants'**
+  String waterRemaining(int ml);
+
+  /// No description provided for @waterNoEntries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune prise aujourd\'hui'**
+  String get waterNoEntries;
+
+  /// No description provided for @waterAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'+{ml} ml ajoutés.'**
+  String waterAdded(int ml);
+
+  /// No description provided for @waterTodayEntries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prises du jour'**
+  String get waterTodayEntries;
+
+  /// No description provided for @customizeBlocks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Blocs & ordre'**
+  String get customizeBlocks;
+
+  /// No description provided for @customizeBlocksSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réorganiser ou masquer les blocs'**
+  String get customizeBlocksSubtitle;
+
+  /// No description provided for @customizeBlocksHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Glissez pour réordonner. Au moins un bloc doit rester visible.'**
+  String get customizeBlocksHint;
+
+  /// No description provided for @resetOrder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser'**
+  String get resetOrder;
+
+  /// No description provided for @correlationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calories / Poids (14 j)'**
+  String get correlationTitle;
+
+  /// No description provided for @correlationAvgKcal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moy. {kcal} kcal/j'**
+  String correlationAvgKcal(int kcal);
+
+  /// No description provided for @correlationWeightDelta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids : {delta} kg'**
+  String correlationWeightDelta(String delta);
+
+  /// No description provided for @correlationInsufficient.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez au moins 2 jours de repas et 2 pesées sur 14 jours pour voir la tendance.'**
+  String get correlationInsufficient;
+
+  /// No description provided for @correlationDeficitLoss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déficit calorique moyen ({delta} kcal/j) cohérent avec une perte de poids.'**
+  String correlationDeficitLoss(int delta);
+
+  /// No description provided for @correlationSurplusGain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Surplus calorique moyen (+{delta} kcal/j) cohérent avec une prise de poids.'**
+  String correlationSurplusGain(int delta);
+
+  /// No description provided for @correlationDeficitGain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déficit calorique moyen ({delta} kcal/j) mais poids en hausse.'**
+  String correlationDeficitGain(int delta);
+
+  /// No description provided for @correlationSurplusLoss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Surplus calorique moyen (+{delta} kcal/j) mais poids en baisse.'**
+  String correlationSurplusLoss(int delta);
+
+  /// No description provided for @correlationStable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Apports proches de l\'objectif et poids stable.'**
+  String get correlationStable;
+
+  /// No description provided for @autoBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde automatique'**
+  String get autoBackup;
+
+  /// No description provided for @autoBackupSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quotidienne · 2 versions max conservées'**
+  String get autoBackupSubtitle;
+
+  /// No description provided for @autoBackupLast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière : {date}'**
+  String autoBackupLast(String date);
+
+  /// No description provided for @autoBackupNever.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune sauvegarde automatique encore effectuée'**
+  String get autoBackupNever;
+
+  /// No description provided for @autoBackupNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder maintenant'**
+  String get autoBackupNow;
+
+  /// No description provided for @autoBackupDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde automatique effectuée ({count}/2 conservées).'**
+  String autoBackupDone(int count);
+
   /// No description provided for @periodMonth.
   ///
   /// In fr, this message translates to:
@@ -511,6 +688,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Tout'**
   String get periodAll;
+
+  /// No description provided for @periodDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} jours'**
+  String periodDays(int count);
 
   /// No description provided for @sinceDate.
   ///
@@ -547,6 +730,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ajouter un repas'**
   String get addMeal;
+
+  /// No description provided for @myMeals.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes repas'**
+  String get myMeals;
+
+  /// No description provided for @noMyMeals.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun repas enregistré. Créez un modèle pour gagner du temps.'**
+  String get noMyMeals;
+
+  /// No description provided for @createMyMeal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau modèle'**
+  String get createMyMeal;
+
+  /// No description provided for @editMyMeal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le modèle'**
+  String get editMyMeal;
+
+  /// No description provided for @mealTemplateName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du modèle'**
+  String get mealTemplateName;
+
+  /// No description provided for @saveAsTemplate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer dans Mes repas'**
+  String get saveAsTemplate;
+
+  /// No description provided for @templateSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modèle « {name} » enregistré.'**
+  String templateSaved(String name);
+
+  /// No description provided for @templateDeleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modèle supprimé.'**
+  String get templateDeleted;
+
+  /// No description provided for @useTemplate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser'**
+  String get useTemplate;
 
   /// No description provided for @backToToday.
   ///
@@ -902,6 +1139,126 @@ abstract class AppLocalizations {
   /// **'Objectifs journaliers enregistrés.'**
   String get goalsSaved;
 
+  /// No description provided for @photosOfDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos du jour'**
+  String get photosOfDay;
+
+  /// No description provided for @photoShortLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo'**
+  String get photoShortLabel;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre une photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir dans la galerie'**
+  String get chooseFromGallery;
+
+  /// No description provided for @allPhotosCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les photos ({count})'**
+  String allPhotosCount(int count);
+
+  /// No description provided for @foodPhotosTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos alimentaires'**
+  String get foodPhotosTitle;
+
+  /// No description provided for @photosMenuTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Menu photos'**
+  String get photosMenuTooltip;
+
+  /// No description provided for @noPhotoForDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune photo ce jour'**
+  String get noPhotoForDay;
+
+  /// No description provided for @noPhotoForDayHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez la caméra ou le menu ⋯'**
+  String get noPhotoForDayHint;
+
+  /// No description provided for @noPhotosYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune photo pour l’instant.'**
+  String get noPhotosYet;
+
+  /// No description provided for @photosGroupedByDaySummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Classées uniquement par jour · 1 photo au total} other{Classées uniquement par jour · {count} photos au total}}'**
+  String photosGroupedByDaySummary(int count);
+
+  /// No description provided for @photosCountLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 photo} other{{count} photos}}'**
+  String photosCountLabel(int count);
+
+  /// No description provided for @photoAddedForDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo ajoutée au {date}.'**
+  String photoAddedForDay(String date);
+
+  /// No description provided for @photoDeleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo supprimée.'**
+  String get photoDeleted;
+
+  /// No description provided for @deletePhotoQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette photo ?'**
+  String get deletePhotoQuestion;
+
+  /// No description provided for @deletePhotoButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get deletePhotoButton;
+
+  /// No description provided for @photoStoredForDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rangée dans la journée du {date}'**
+  String photoStoredForDay(String date);
+
+  /// No description provided for @photoFileMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier image introuvable'**
+  String get photoFileMissing;
+
+  /// No description provided for @photoError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’ajouter la photo.'**
+  String get photoError;
+
+  /// No description provided for @yesterdayLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hier'**
+  String get yesterdayLabel;
+
   /// No description provided for @sleepTitle.
   ///
   /// In fr, this message translates to:
@@ -913,6 +1270,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nouvelle nuit'**
   String get newNight;
+
+  /// No description provided for @now.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenant'**
+  String get now;
 
   /// No description provided for @noEntryYear.
   ///

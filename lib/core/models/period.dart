@@ -30,9 +30,9 @@ const int periodYearDays = 365;
 /// donc le nombre de jours (« 30 jours », « 180 jours », etc.) plutôt que
 /// « X mois », pour que le libellé corresponde exactement à la plage filtrée.
 String periodName(Period period, AppLocalizations l10n) => switch (period) {
-      Period.month => '${periodMonthDays} jours',
-      Period.sixMonths => '${periodSixMonthsDays} jours',
-      Period.year => '${periodYearDays} jours',
+      Period.month => l10n.periodDays(periodMonthDays),
+      Period.sixMonths => l10n.periodDays(periodSixMonthsDays),
+      Period.year => l10n.periodDays(periodYearDays),
       Period.all => l10n.periodAll,
     };
 

@@ -70,11 +70,42 @@
   "importWarning": "Your current local data will be replaced with the data in the file. This action cannot be undone.",
   "importSuccess": "Data imported successfully.",
   "appLocalData": "Triv — 100% local data",
+  "hydration": "Hydration",
+  "waterGoal": "Water goal",
+  "waterGoalMl": "Daily goal (ml)",
+  "waterCustomAmount": "Custom amount (ml)",
+  "waterTodayTotal": "Today",
+  "waterAvg7d": "7-day avg",
+  "waterGoalReached": "Goal reached",
+  "waterRemaining": "{ml} ml left",
+  "waterNoEntries": "No water logged today",
+  "waterAdded": "+{ml} ml added.",
+  "waterTodayEntries": "Today's entries",
+  "customizeBlocks": "Blocks & order",
+  "customizeBlocksSubtitle": "Reorder or hide blocks",
+  "customizeBlocksHint": "Drag to reorder. At least one block must stay visible.",
+  "resetOrder": "Reset",
+  "correlationTitle": "Calories / Weight (14d)",
+  "correlationAvgKcal": "Avg {kcal} kcal/d",
+  "correlationWeightDelta": "Weight: {delta} kg",
+  "correlationInsufficient": "Log at least 2 days of meals and 2 weigh-ins over 14 days to see the trend.",
+  "correlationDeficitLoss": "Average calorie deficit ({delta} kcal/d) aligns with weight loss.",
+  "correlationSurplusGain": "Average calorie surplus (+{delta} kcal/d) aligns with weight gain.",
+  "correlationDeficitGain": "Average calorie deficit ({delta} kcal/d) yet weight increased.",
+  "correlationSurplusLoss": "Average calorie surplus (+{delta} kcal/d) yet weight decreased.",
+  "correlationStable": "Intake close to goal and stable weight.",
+  "autoBackup": "Scheduled backup",
+  "autoBackupSubtitle": "Daily · keeps at most 2 versions",
+  "autoBackupLast": "Last: {date}",
+  "autoBackupNever": "No automatic backup yet",
+  "autoBackupNow": "Back up now",
+  "autoBackupDone": "Automatic backup completed ({count}/2 kept).",
 
   "periodMonth": "1 month",
   "periodSixMonths": "6 months",
   "periodYear": "1 year",
   "periodAll": "All",
+  "periodDays": "{count} days",
   "sinceDate": "Since {date}",
   "fromDate": "From {date}",
   "customPeriod": "Custom",
@@ -82,6 +113,15 @@
   "dietTitle": "Diet",
   "dailyGoals": "Daily goals",
   "addMeal": "Add a meal",
+  "myMeals": "My meals",
+  "noMyMeals": "No saved meals yet. Create a template to save time.",
+  "createMyMeal": "New template",
+  "editMyMeal": "Edit template",
+  "mealTemplateName": "Template name",
+  "saveAsTemplate": "Save to My meals",
+  "templateSaved": "Template \"{name}\" saved.",
+  "templateDeleted": "Template deleted.",
+  "useTemplate": "Use",
   "backToToday": "Back to today",
   "mealsOfDay": "Meals of the day",
   "todayBadge": "Today",
@@ -141,9 +181,65 @@
   "noRecentFoods": "No recent foods.",
   "goalsHint": "In grams for the macronutrients.",
   "goalsSaved": "Daily goals saved.",
+  "photosOfDay": "Photos of the day",
+  "photoShortLabel": "Photo",
+  "takePhoto": "Take a photo",
+  "chooseFromGallery": "Choose from gallery",
+  "allPhotosCount": "All photos ({count})",
+  "@allPhotosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foodPhotosTitle": "Food photos",
+  "photosMenuTooltip": "Photos menu",
+  "noPhotoForDay": "No photos for this day",
+  "noPhotoForDayHint": "Tap the camera or the ⋯ menu",
+  "noPhotosYet": "No photos yet.",
+  "photosGroupedByDaySummary": "{count, plural, one{Grouped by day only · 1 photo total} other{Grouped by day only · {count} photos total}}",
+  "@photosGroupedByDaySummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosCountLabel": "{count, plural, one{1 photo} other{{count} photos}}",
+  "@photosCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoAddedForDay": "Photo added to {date}.",
+  "@photoAddedForDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "photoDeleted": "Photo deleted.",
+  "deletePhotoQuestion": "Delete this photo?",
+  "deletePhotoButton": "Delete",
+  "photoStoredForDay": "Stored in day {date}",
+  "@photoStoredForDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "photoFileMissing": "Image file not found",
+  "photoError": "Could not add the photo.",
+  "yesterdayLabel": "Yesterday",
 
   "sleepTitle": "Sleep",
   "newNight": "New night",
+  "now": "Now",
   "noEntryYear": "No entries in {year}. Tap a day to add one.",
 "avgSleep7d": "Sleep duration",
   "avgBedtime7d": "Bedtime",

@@ -6,9 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/formats.dart';
+import '../data/backup/auto_backup_service.dart';
 import '../data/backup/backup_service.dart';
+import '../data/backup/backup_ui_helper.dart';
 import '../data/database/app_database.dart';
 import '../l10n/l10n.dart';
+import 'block_customization_sheet.dart';
 
 /// Version de l'application (synchronisée avec pubspec.yaml).
 const String appVersion = '4.0';
@@ -43,19 +47,59 @@ const List<Color> kPrimaryColorChoices = [
 
 class _SettingsPageState extends State<SettingsPage> {
   String _name = '';
+  bool _autoBackupEnabled = false;
+  String _lastAutoBackupAt = '';
+  bool _runningAutoBackup = false;
 
   BackupService get _backup => BackupService(widget.database);
+  AutoBackupService get _autoBackup =>
+      AutoBackupService(database: widget.database);
 
   @override
   void initState() {
     super.initState();
     _refreshName();
+    _refreshAutoBackup();
   }
 
   Future<void> _refreshName() async {
     final name = await widget.database.getAccountName();
     if (!mounted) return;
     setState(() => _name = name ?? '');
+  }
+
+  Future<void> _refreshAutoBackup() async {
+    final enabled = await widget.database.getAutoBackupEnabled();
+    final last = await widget.database.getLastAutoBackupAt();
+    if (!mounted) return;
+    setState(() {
+      _autoBackupEnabled = enabled;
+      _lastAutoBackupAt = last;
+    });
+  }
+
+  Future<void> _toggleAutoBackup(bool value) async {
+    setState(() => _autoBackupEnabled = value);
+    await widget.database.setAutoBackupEnabled(value);
+    if (value) {
+      await _runAutoBackupNow();
+    }
+  }
+
+  Future<void> _runAutoBackupNow() async {
+    if (_runningAutoBackup) return;
+    setState(() => _runningAutoBackup = true);
+    try {
+      await _autoBackup.runBackupNow();
+      final backups = await _autoBackup.listBackups();
+      await _refreshAutoBackup();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.autoBackupDone(backups.length))),
+      );
+    } finally {
+      if (mounted) setState(() => _runningAutoBackup = false);
+    }
   }
 
   Future<void> _changeLanguage(String code) async {
@@ -188,73 +232,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _import() async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['json'],
+    final imported = await pickAndImportBackup(
+      context,
+      database: widget.database,
+      confirmBeforeOverwrite: true,
     );
-    if (files.isEmpty) return;
-
-    final Uint8List bytes;
-    try {
-      bytes = await files.first.readAsBytes();
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.cannotReadFile)),
-      );
-      return;
-    }
-
-    Map<String, dynamic> json;
-    try {
-      json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.invalidJson)),
-      );
-      return;
-    }
-
-    // Confirmation avant tout écrasement des données existantes.
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.importBackupQuestion),
-        content: Text(l10n.importWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.importBackup),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    try {
-      await _backup.importBackup(json);
-    } on FormatException catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.importFailed(
-              BackupService.importErrorMessage(e, l10n),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
+    if (!imported || !mounted) return;
 
     await _refreshName();
-    final language = await widget.database.getLanguage();
-    if (AppLanguages.isSupported(language)) {
-      currentLocale.value = Locale(language);
-    }
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.importSuccess)),
     );
@@ -305,6 +290,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     trailing: const Icon(Icons.chevron_right, size: 20),
                     onTap: _pickPrimaryColor,
                   ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.dashboard_customize_outlined),
+                    title: Text(l10n.customizeBlocks),
+                    subtitle: Text(l10n.customizeBlocksSubtitle),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => showBlockCustomizationSheet(
+                      context,
+                      database: widget.database,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -348,6 +344,33 @@ class _SettingsPageState extends State<SettingsPage> {
                     subtitle: Text(l10n.importBackupSubtitle),
                     onTap: _import,
                   ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.history_outlined),
+                    title: Text(l10n.autoBackup),
+                    subtitle: Text(
+                      _lastAutoBackupAt.isEmpty
+                          ? '${l10n.autoBackupSubtitle}\n${l10n.autoBackupNever}'
+                          : '${l10n.autoBackupSubtitle}\n${l10n.autoBackupLast(_formatBackupStamp(_lastAutoBackupAt))}',
+                    ),
+                    value: _autoBackupEnabled,
+                    onChanged: _toggleAutoBackup,
+                  ),
+                  if (_autoBackupEnabled) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.save_outlined),
+                      title: Text(l10n.autoBackupNow),
+                      trailing: _runningAutoBackup
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.chevron_right, size: 20),
+                      onTap: _runningAutoBackup ? null : _runAutoBackupNow,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -366,14 +389,20 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  String _formatBackupStamp(String iso) {
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return iso;
+    return '${formatDate(dt)} ${formatTime(dt.hour * 60 + dt.minute)}';
+  }
+
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
       ),
     );

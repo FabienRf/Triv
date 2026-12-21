@@ -85,6 +85,46 @@
   "importWarning": "Les données locales actuelles seront remplacées par celles contenues dans le fichier. Cette action est irréversible.",
   "importSuccess": "Données importées avec succès.",
   "appLocalData": "Triv — données 100% locales",
+  "hydration": "Hydratation",
+  "waterGoal": "Objectif d'eau",
+  "waterGoalMl": "Objectif journalier (ml)",
+  "waterCustomAmount": "Quantité personnalisée (ml)",
+  "waterTodayTotal": "Aujourd'hui",
+  "waterAvg7d": "Moy. 7 jours",
+  "waterGoalReached": "Objectif atteint",
+  "waterRemaining": "{ml} ml restants",
+  "@waterRemaining": { "placeholders": { "ml": { "type": "int" } } },
+  "waterNoEntries": "Aucune prise aujourd'hui",
+  "waterAdded": "+{ml} ml ajoutés.",
+  "@waterAdded": { "placeholders": { "ml": { "type": "int" } } },
+  "waterTodayEntries": "Prises du jour",
+  "customizeBlocks": "Blocs & ordre",
+  "customizeBlocksSubtitle": "Réorganiser ou masquer les blocs",
+  "customizeBlocksHint": "Glissez pour réordonner. Au moins un bloc doit rester visible.",
+  "resetOrder": "Réinitialiser",
+  "correlationTitle": "Calories / Poids (14 j)",
+  "correlationAvgKcal": "Moy. {kcal} kcal/j",
+  "@correlationAvgKcal": { "placeholders": { "kcal": { "type": "int" } } },
+  "correlationWeightDelta": "Poids : {delta} kg",
+  "@correlationWeightDelta": { "placeholders": { "delta": { "type": "String" } } },
+  "correlationInsufficient": "Saisissez au moins 2 jours de repas et 2 pesées sur 14 jours pour voir la tendance.",
+  "correlationDeficitLoss": "Déficit calorique moyen ({delta} kcal/j) cohérent avec une perte de poids.",
+  "@correlationDeficitLoss": { "placeholders": { "delta": { "type": "int" } } },
+  "correlationSurplusGain": "Surplus calorique moyen (+{delta} kcal/j) cohérent avec une prise de poids.",
+  "@correlationSurplusGain": { "placeholders": { "delta": { "type": "int" } } },
+  "correlationDeficitGain": "Déficit calorique moyen ({delta} kcal/j) mais poids en hausse.",
+  "@correlationDeficitGain": { "placeholders": { "delta": { "type": "int" } } },
+  "correlationSurplusLoss": "Surplus calorique moyen (+{delta} kcal/j) mais poids en baisse.",
+  "@correlationSurplusLoss": { "placeholders": { "delta": { "type": "int" } } },
+  "correlationStable": "Apports proches de l'objectif et poids stable.",
+  "autoBackup": "Sauvegarde automatique",
+  "autoBackupSubtitle": "Quotidienne · 2 versions max conservées",
+  "autoBackupLast": "Dernière : {date}",
+  "@autoBackupLast": { "placeholders": { "date": { "type": "String" } } },
+  "autoBackupNever": "Aucune sauvegarde automatique encore effectuée",
+  "autoBackupNow": "Sauvegarder maintenant",
+  "autoBackupDone": "Sauvegarde automatique effectuée ({count}/2 conservées).",
+  "@autoBackupDone": { "placeholders": { "count": { "type": "int" } } },
 
   "@@period": {
     "description": "Period filters"
@@ -93,6 +133,14 @@
   "periodSixMonths": "6 mois",
   "periodYear": "1 an",
   "periodAll": "Tout",
+  "periodDays": "{count} jours",
+  "@periodDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sinceDate": "Depuis le {date}",
   "fromDate": "À partir du {date}",
   "customPeriod": "Personnalisée",
@@ -103,6 +151,22 @@
   "dietTitle": "Alimentation",
   "dailyGoals": "Objectifs journaliers",
   "addMeal": "Ajouter un repas",
+  "myMeals": "Mes repas",
+  "noMyMeals": "Aucun repas enregistré. Créez un modèle pour gagner du temps.",
+  "createMyMeal": "Nouveau modèle",
+  "editMyMeal": "Modifier le modèle",
+  "mealTemplateName": "Nom du modèle",
+  "saveAsTemplate": "Enregistrer dans Mes repas",
+  "templateSaved": "Modèle « {name} » enregistré.",
+  "@templateSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateDeleted": "Modèle supprimé.",
+  "useTemplate": "Utiliser",
   "backToToday": "Revenir à aujourd’hui",
   "mealsOfDay": "Repas du jour",
   "todayBadge": "Aujourd’hui",
@@ -162,12 +226,68 @@
   "noRecentFoods": "Aucun aliment récent.",
   "goalsHint": "En grammes pour les macronutriments.",
   "goalsSaved": "Objectifs journaliers enregistrés.",
+  "photosOfDay": "Photos du jour",
+  "photoShortLabel": "Photo",
+  "takePhoto": "Prendre une photo",
+  "chooseFromGallery": "Choisir dans la galerie",
+  "allPhotosCount": "Toutes les photos ({count})",
+  "@allPhotosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foodPhotosTitle": "Photos alimentaires",
+  "photosMenuTooltip": "Menu photos",
+  "noPhotoForDay": "Aucune photo ce jour",
+  "noPhotoForDayHint": "Touchez la caméra ou le menu ⋯",
+  "noPhotosYet": "Aucune photo pour l’instant.",
+  "photosGroupedByDaySummary": "{count, plural, one{Classées uniquement par jour · 1 photo au total} other{Classées uniquement par jour · {count} photos au total}}",
+  "@photosGroupedByDaySummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosCountLabel": "{count, plural, one{1 photo} other{{count} photos}}",
+  "@photosCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoAddedForDay": "Photo ajoutée au {date}.",
+  "@photoAddedForDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "photoDeleted": "Photo supprimée.",
+  "deletePhotoQuestion": "Supprimer cette photo ?",
+  "deletePhotoButton": "Supprimer",
+  "photoStoredForDay": "Rangée dans la journée du {date}",
+  "@photoStoredForDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "photoFileMissing": "Fichier image introuvable",
+  "photoError": "Impossible d’ajouter la photo.",
+  "yesterdayLabel": "Hier",
 
   "@@sleep": {
     "description": "Sleep block"
   },
   "sleepTitle": "Sommeil",
   "newNight": "Nouvelle nuit",
+  "now": "Maintenant",
   "noEntryYear": "Aucune entrée en {year}. Touchez un jour pour en saisir une.",
   "avgSleep7d": "Temps de sommeil",
   "avgBedtime7d": "Heure de coucher",

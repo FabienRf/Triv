@@ -5,22 +5,22 @@ import '../../core/theme/app_colors.dart';
 import '../../data/database/app_database.dart';
 
 const List<String> _weekdaysFr = [
-  'LUN',
-  'MAR',
-  'MER',
-  'JEU',
-  'VEN',
-  'SAM',
-  'DIM',
+  'Lun',
+  'Mar',
+  'Mer',
+  'Jeu',
+  'Ven',
+  'Sam',
+  'Dim',
 ];
 const List<String> _weekdaysEn = [
-  'MON',
-  'TUE',
-  'WED',
-  'THU',
-  'FRI',
-  'SAT',
-  'SUN',
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
 ];
 
 class _ScheduleRow {
@@ -85,11 +85,11 @@ class SleepScheduleChart extends StatelessWidget {
   final String locale;
   final DateTime? today;
 
-  static const double _rowHeight = 26;
-  static const double _dayWidth = 34;
+  static const double _rowHeight = 28;
+  static const double _dayWidth = 36;
   static const double _dotRadius = 4.5;
-  static const double _lineWidth = 2.5;
-  static const double _axisTop = 16;
+  static const double _lineWidth = 2;
+  static const double _axisTop = 20;
   static const int _tickCount = 5;
 
   /// Marge réservée à droite pour que la dernière étiquette d'heure reste

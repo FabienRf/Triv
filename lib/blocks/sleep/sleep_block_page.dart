@@ -238,11 +238,15 @@ class SleepForm extends StatefulWidget {
     required this.database,
     required this.day,
     required this.onSaved,
+    this.initialBedtime,
+    this.initialWakeTime,
   });
 
   final AppDatabase database;
   final DateTime day;
   final VoidCallback onSaved;
+  final TimeOfDay? initialBedtime;
+  final TimeOfDay? initialWakeTime;
 
   @override
   State<SleepForm> createState() => _SleepFormState();
@@ -287,6 +291,8 @@ class _SleepFormState extends State<SleepForm> {
           database: widget.database,
           day: _day,
           initial: snapshot.data,
+          initialBedtime: widget.initialBedtime,
+          initialWakeTime: widget.initialWakeTime,
           onSaved: widget.onSaved,
           onDayChanged: _selectDate,
         );
@@ -300,6 +306,8 @@ class _SleepFields extends StatefulWidget {
     required this.database,
     required this.day,
     required this.initial,
+    this.initialBedtime,
+    this.initialWakeTime,
     required this.onSaved,
     required this.onDayChanged,
   });
@@ -307,6 +315,8 @@ class _SleepFields extends StatefulWidget {
   final AppDatabase database;
   final DateTime day;
   final SleepEntry? initial;
+  final TimeOfDay? initialBedtime;
+  final TimeOfDay? initialWakeTime;
   final VoidCallback onSaved;
   final ValueChanged<DateTime> onDayChanged;
 
@@ -331,13 +341,28 @@ class _SleepFieldsState extends State<_SleepFields> {
   }
 
   /// Remplit les champs depuis l'entrée du jour affiché, ou les valeurs par
-  /// défaut si la nuit n'est pas encore saisie.
+  /// défaut (et l'éventuelle heure préremplie « Maintenant ») si la nuit n'est
+  /// pas encore saisie.
   void _loadFields() {
     final e = widget.initial;
-    _bedtime = e == null ? const TimeOfDay(hour: 23, minute: 0) : _timeOf(e.bedtime);
-    _sleepTime =
-        e == null ? const TimeOfDay(hour: 23, minute: 15) : _timeOf(e.sleepTime);
-    _wakeTime = e == null ? const TimeOfDay(hour: 7, minute: 0) : _timeOf(e.wakeTime);
+    final nowBedtime = widget.initialBedtime;
+    if (nowBedtime != null) {
+      _bedtime = nowBedtime;
+      final sleepMinutes =
+          (nowBedtime.hour * 60 + nowBedtime.minute + 15) % (24 * 60);
+      _sleepTime = e == null ? _timeOf(sleepMinutes) : _timeOf(e.sleepTime);
+    } else {
+      _bedtime = e == null
+          ? const TimeOfDay(hour: 23, minute: 0)
+          : _timeOf(e.bedtime);
+      _sleepTime = e == null
+          ? const TimeOfDay(hour: 23, minute: 15)
+          : _timeOf(e.sleepTime);
+    }
+    _wakeTime = widget.initialWakeTime ??
+        (e == null
+            ? const TimeOfDay(hour: 7, minute: 0)
+            : _timeOf(e.wakeTime));
     _feeling = e?.feeling ?? 3;
   }
 

@@ -173,26 +173,26 @@ abstract final class AppColors {
   static Color get onTertiaryContainer =>
       isDark ? darkOnTertiaryContainer : lightOnTertiaryContainer;
 
-  // ---- Couleurs neutres / fond ----------------------------------------
-  static const Color lightBackground = Color(0xFFF7F8F6);
+  // ---- Couleurs neutres / fond (unslop: rampe graphite calme) ----------
+  static const Color lightBackground = Color(0xFFF6F6F5);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightSurfaceContainerLowest = Color(0xFFFFFFFF);
-  static const Color lightSurfaceContainerLow = Color(0xFFF2F4F1);
-  static const Color lightSurfaceContainer = Color(0xFFECEEEB);
-  static const Color lightSurfaceContainerHigh = Color(0xFFE6E9E5);
-  static const Color lightSurfaceContainerHighest = Color(0xFFE1E4E0);
-  static const Color lightSurfaceVariant = Color(0xFFDEE4E0);
-  static const Color lightOnSurfaceVariant = Color(0xFF3F4945);
+  static const Color lightSurfaceContainerLow = Color(0xFFF2F2F1);
+  static const Color lightSurfaceContainer = Color(0xFFECECEB);
+  static const Color lightSurfaceContainerHigh = Color(0xFFE7E7E6);
+  static const Color lightSurfaceContainerHighest = Color(0xFFE2E3E2);
+  static const Color lightSurfaceVariant = Color(0xFFE6E7E6);
+  static const Color lightOnSurfaceVariant = Color(0xFF525453);
 
-  static const Color darkBackground = Color(0xFF0F1413);
-  static const Color darkSurface = Color(0xFF141A17);
-  static const Color darkSurfaceContainerLowest = Color(0xFF0A0F0E);
-  static const Color darkSurfaceContainerLow = Color(0xFF17201D);
-  static const Color darkSurfaceContainer = Color(0xFF1C2522);
-  static const Color darkSurfaceContainerHigh = Color(0xFF262F2C);
-  static const Color darkSurfaceContainerHighest = Color(0xFF303A36);
-  static const Color darkSurfaceVariant = Color(0xFF3D4945);
-  static const Color darkOnSurfaceVariant = Color(0xFFBFC8C4);
+  static const Color darkBackground = Color(0xFF121213);
+  static const Color darkSurface = Color(0xFF19191B);
+  static const Color darkSurfaceContainerLowest = Color(0xFF0E0E0F);
+  static const Color darkSurfaceContainerLow = Color(0xFF161618);
+  static const Color darkSurfaceContainer = Color(0xFF1D1D1F);
+  static const Color darkSurfaceContainerHigh = Color(0xFF232325);
+  static const Color darkSurfaceContainerHighest = Color(0xFF2B2B2E);
+  static const Color darkSurfaceVariant = Color(0xFF2B2B2E);
+  static const Color darkOnSurfaceVariant = Color(0xFFA1A1A6);
 
   static Color get background => isDark ? darkBackground : lightBackground;
   static Color get surface => isDark ? darkSurface : lightSurface;
@@ -211,21 +211,21 @@ abstract final class AppColors {
   static Color get onSurfaceVariant =>
       isDark ? darkOnSurfaceVariant : lightOnSurfaceVariant;
 
-  static const Color lightTextPrimary = Color(0xFF191C1A);
-  static const Color lightTextSecondary = Color(0xFF3F4945);
+  static const Color lightTextPrimary = Color(0xFF171717);
+  static const Color lightTextSecondary = Color(0xFF575958);
 
-  static const Color darkTextPrimary = Color(0xFFE0E7E2);
-  static const Color darkTextSecondary = Color(0xFFA8B3AE);
+  static const Color darkTextPrimary = Color(0xFFEDEDED);
+  static const Color darkTextSecondary = Color(0xFF9E9EA4);
 
   static Color get textPrimary => isDark ? darkTextPrimary : lightTextPrimary;
   static Color get textSecondary =>
       isDark ? darkTextSecondary : lightTextSecondary;
 
-  static const Color lightOutline = Color(0xFF707873);
-  static const Color lightOutlineVariant = Color(0xFFBFC8C3);
+  static const Color lightOutline = Color(0xFF737574);
+  static const Color lightOutlineVariant = Color(0x16171717);
 
-  static const Color darkOutline = Color(0xFF89938E);
-  static const Color darkOutlineVariant = Color(0xFF3D4945);
+  static const Color darkOutline = Color(0xFF7A7A80);
+  static const Color darkOutlineVariant = Color(0x18EDEDED);
 
   static Color get outline => isDark ? darkOutline : lightOutline;
   static Color get outlineVariant =>

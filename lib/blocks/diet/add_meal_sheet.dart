@@ -10,6 +10,7 @@ import '../../data/database/app_database.dart';
 import '../../l10n/l10n.dart';
 import 'diet_utils.dart';
 import 'diet_widgets.dart';
+import 'my_meals_sheet.dart';
 import 'new_food_sheet.dart';
 
 /// Pleine page d'ajout / d'édition d'un repas.
@@ -21,6 +22,7 @@ Future<void> showAddMealPage(
   required AppDatabase database,
   required DateTime day,
   MealWithItems? meal,
+  MealTemplateWithItems? initialTemplate,
   VoidCallback? onChanged,
 }) {
   return Navigator.of(context).push(
@@ -29,6 +31,7 @@ Future<void> showAddMealPage(
         database: database,
         day: day,
         meal: meal,
+        initialTemplate: initialTemplate,
         onChanged: onChanged,
       ),
     ),
@@ -60,12 +63,18 @@ class AddMealPage extends StatefulWidget {
     required this.database,
     required this.day,
     this.meal,
+    this.initialTemplate,
+    this.templateMode = false,
+    this.editingTemplate,
     this.onChanged,
   });
 
   final AppDatabase database;
   final DateTime day;
   final MealWithItems? meal;
+  final MealTemplateWithItems? initialTemplate;
+  final bool templateMode;
+  final MealTemplateWithItems? editingTemplate;
   final VoidCallback? onChanged;
 
   @override
@@ -86,18 +95,45 @@ class _AddMealPageState extends State<AddMealPage> {
   bool _saving = false;
   Timer? _debounce;
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _templateNameController = TextEditingController();
 
   bool get _isEditing => widget.meal != null;
+  bool get _isTemplateMode =>
+      widget.templateMode || widget.editingTemplate != null;
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
-    _type =
-        widget.meal == null ? MealType.breakfast : MealType.fromDb(widget.meal!.meal.type);
+    final tpl = widget.editingTemplate ?? widget.initialTemplate;
+    _type = widget.meal != null
+        ? MealType.fromDb(widget.meal!.meal.type)
+        : tpl != null
+            ? MealType.fromDb(tpl.template.type)
+            : MealType.breakfast;
+    if (widget.editingTemplate != null) {
+      _templateNameController.text = widget.editingTemplate!.template.name;
+    }
     _day = dateOnly(widget.day);
     _time = TimeOfDay(hour: now.hour, minute: now.minute);
     _init();
+  }
+
+  void _applyTemplate(MealTemplateWithItems tpl) {
+    for (final item in _selected.values) {
+      item.controller.dispose();
+    }
+    _selected.clear();
+    _type = MealType.fromDb(tpl.template.type);
+    for (final entry in tpl.items) {
+      _selected[entry.food.id] = _SelectedItem(
+        food: entry.food,
+        quantity: entry.item.quantity,
+        controller: TextEditingController(
+          text: gramsText(entry.item.quantity),
+        ),
+      );
+    }
   }
 
   Future<void> _init() async {
@@ -119,6 +155,10 @@ class _AddMealPageState extends State<AddMealPage> {
           controller: TextEditingController(text: gramsText(quantity)),
         );
       }
+    } else if (widget.editingTemplate != null) {
+      _applyTemplate(widget.editingTemplate!);
+    } else if (widget.initialTemplate != null) {
+      _applyTemplate(widget.initialTemplate!);
     }
     if (!mounted) return;
     setState(() => _loaded = true);
@@ -239,6 +279,10 @@ class _AddMealPageState extends State<AddMealPage> {
 
   Future<void> _save() async {
     if (_selected.isEmpty || _saving) return;
+    if (_isTemplateMode) {
+      await _saveTemplate();
+      return;
+    }
     setState(() => _saving = true);
     final time = '${_time.hour.toString().padLeft(2, '0')}:'
         '${_time.minute.toString().padLeft(2, '0')}';
@@ -269,6 +313,84 @@ class _AddMealPageState extends State<AddMealPage> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _saveTemplate() async {
+    final name = _templateNameController.text.trim();
+    if (name.isEmpty) return;
+    setState(() => _saving = true);
+    try {
+      await widget.database.saveMealTemplate(
+        id: widget.editingTemplate?.template.id,
+        name: name,
+        type: _type.dbValue,
+        items: [
+          for (final e in _selected.values) (food: e.food, quantity: e.quantity),
+        ],
+      );
+      widget.onChanged?.call();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final l10n = context.l10n;
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.templateSaved(name))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _pickTemplate() async {
+    final tpl = await showMyMealsSheet(
+      context,
+      database: widget.database,
+      day: _day,
+      pickMode: true,
+    );
+    if (tpl == null || !mounted) return;
+    setState(() => _applyTemplate(tpl));
+  }
+
+  Future<void> _saveCurrentAsTemplate() async {
+    if (_selected.isEmpty) return;
+    final l10n = context.l10n;
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(l10n.saveAsTemplate),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.mealTemplateName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogCtx).pop(controller.text.trim()),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    await widget.database.saveMealTemplate(
+      name: name,
+      type: _type.dbValue,
+      items: [
+        for (final e in _selected.values) (food: e.food, quantity: e.quantity),
+      ],
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.templateSaved(name))),
+    );
   }
 
   Future<void> _delete() async {
@@ -320,6 +442,7 @@ class _AddMealPageState extends State<AddMealPage> {
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
+    _templateNameController.dispose();
     for (final item in _selected.values) {
       item.controller.dispose();
     }
@@ -332,8 +455,27 @@ class _AddMealPageState extends State<AddMealPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? l10n.editMealTitle : l10n.addMealTitle),
+        title: Text(
+          _isTemplateMode
+              ? (widget.editingTemplate != null
+                  ? l10n.editMyMeal
+                  : l10n.createMyMeal)
+              : (_isEditing ? l10n.editMealTitle : l10n.addMealTitle),
+        ),
         actions: [
+          if (!_isTemplateMode) ...[
+            IconButton(
+              onPressed: _saving ? null : _pickTemplate,
+              icon: const Icon(Icons.bookmarks_outlined),
+              tooltip: l10n.myMeals,
+            ),
+            if (_selected.isNotEmpty)
+              IconButton(
+                onPressed: _saving ? null : _saveCurrentAsTemplate,
+                icon: const Icon(Icons.bookmark_add_outlined),
+                tooltip: l10n.saveAsTemplate,
+              ),
+          ],
           if (_isEditing)
             IconButton(
               onPressed: _saving ? null : _delete,
@@ -352,29 +494,42 @@ class _AddMealPageState extends State<AddMealPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 4.1 Date tappable + heure
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _pickDate,
-                            icon:
-                                const Icon(Icons.calendar_month_outlined, size: 18),
-                            label: Text(
-                              _day == dateOnly(DateTime.now())
-                                  ? l10n.todayDash(formatDate(_day))
-                                  : formatDate(_day),
+                    // 4.1 Nom du modèle OU Date tappable + heure
+                    if (_isTemplateMode)
+                      TextField(
+                        controller: _templateNameController,
+                        decoration: InputDecoration(
+                          labelText: l10n.mealTemplateName,
+                          prefixIcon: const Icon(Icons.bookmark_outline),
+                        ),
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _pickDate,
+                              icon: const Icon(
+                                Icons.calendar_month_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _day == dateOnly(DateTime.now())
+                                    ? l10n.todayDash(formatDate(_day))
+                                    : formatDate(_day),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: _pickTime,
-                          icon: const Icon(Icons.access_time, size: 18),
-                          label: Text(formatTime(_time.hour * 60 + _time.minute)),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: _pickTime,
+                            icon: const Icon(Icons.access_time, size: 18),
+                            label: Text(
+                              formatTime(_time.hour * 60 + _time.minute),
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 10),
                     // 4.2 Type de repas
                     DropdownButtonFormField<MealType>(

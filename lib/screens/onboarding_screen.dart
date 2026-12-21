@@ -1,11 +1,7 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
-import '../data/backup/backup_service.dart';
+import '../data/backup/backup_ui_helper.dart';
 import '../data/database/app_database.dart';
 import '../l10n/l10n.dart';
 import 'home_page.dart';
@@ -46,48 +42,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _import() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['json'],
+    final imported = await pickAndImportBackup(
+      context,
+      database: widget.database,
     );
-    if (files.isEmpty) return;
-
-    final Uint8List bytes;
-    try {
-      bytes = await files.first.readAsBytes();
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.cannotReadFile)),
-      );
-      return;
-    }
-
-    Map<String, dynamic> json;
-    try {
-      json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.invalidJson)),
-      );
-      return;
-    }
-
-    try {
-      await BackupService(widget.database).importBackup(json);
-    } on FormatException catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.importFailed(
-              BackupService.importErrorMessage(e, l10n),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
+    if (!imported || !mounted) return;
 
     // Le prénom importé (le cas échéant) est rechargé côté accueil ;
     // sinon on garde la saisie locale.

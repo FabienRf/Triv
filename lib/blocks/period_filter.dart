@@ -148,8 +148,12 @@ class _PeriodFilterBarState extends State<PeriodFilterBar> {
       child: FilledButton.tonalIcon(
         onPressed: _openPicker,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.surfaceVariant,
-          foregroundColor: AppColors.onSurfaceVariant,
+          backgroundColor: AppColors.surfaceContainerHigh,
+          foregroundColor: AppColors.textPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: AppColors.outlineVariant),
+          ),
         ),
         icon: Icon(
           widget.customStart != null

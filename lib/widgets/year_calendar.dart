@@ -40,7 +40,7 @@ class YearCalendar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _yearHeader(context),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         LayoutBuilder(
           builder: (context, constraints) {
             final cellSize =
@@ -49,7 +49,7 @@ class YearCalendar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _monthLabelRow(grid: grid, cellSize: cellSize),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 for (var weekday = 0; weekday < 7; weekday++)
                   _weekRow(
                     grid: grid,
@@ -79,7 +79,8 @@ class YearCalendar extends StatelessWidget {
               '$year',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
             ),
           ),
@@ -107,9 +108,11 @@ class YearCalendar extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 grid.monthLabelAt(week),
+                softWrap: false,
+                overflow: TextOverflow.visible,
                 style: TextStyle(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary,
                 ),
               ),

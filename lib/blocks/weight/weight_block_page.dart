@@ -133,7 +133,7 @@ class _WeightBlockPageState extends State<WeightBlockPage> {
     final textTheme = Theme.of(context).textTheme;
     final l10n = context.l10n;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -147,8 +147,9 @@ class _WeightBlockPageState extends State<WeightBlockPage> {
               Expanded(
                 child: Text(
                   l10n.currentWeight,
-                  style: textTheme.bodyMedium?.copyWith(
+                  style: textTheme.titleSmall?.copyWith(
                     color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -157,10 +158,11 @@ class _WeightBlockPageState extends State<WeightBlockPage> {
                     goal == null ? _promptAddGoal() : _promptEditGoal(goal),
                 icon: Icon(
                   goal == null ? Icons.flag_outlined : Icons.edit_outlined,
-                  size: 20,
+                  size: 18,
                 ),
                 color: AppColors.textSecondary,
                 tooltip: goal == null ? l10n.addGoal : l10n.editGoal,
+                visualDensity: VisualDensity.compact,
               ),
               IconButton(
                 onPressed: () => showWeightEntriesSheet(
@@ -168,99 +170,91 @@ class _WeightBlockPageState extends State<WeightBlockPage> {
                   database: widget.database,
                   onChanged: _handleSaved,
                 ),
-                icon: const Icon(Icons.more_horiz),
+                icon: const Icon(Icons.more_horiz, size: 20),
                 color: AppColors.textSecondary,
                 tooltip: l10n.manageWeighIns,
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: current == null
-                ? Text(
-                    '—',
+          const SizedBox(height: 8),
+          current == null
+              ? Text(
+                  '—',
+                  style: textTheme.headlineMedium?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                )
+              : Text.rich(
+                  TextSpan(
+                    text: formatNumber(current.weightKg),
                     style: textTheme.headlineMedium?.copyWith(
                       color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  )
-                : Text.rich(
-                    TextSpan(
-                      text: formatNumber(current.weightKg),
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: '  kg',
-                          style: textTheme.titleMedium?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                    children: [
+                      TextSpan(
+                        text: ' kg',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w400,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-          ),
+                ),
           if (goal != null) ...[
             const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: _progress(),
-                  minHeight: 8,
-                  backgroundColor: AppColors.surfaceContainerHighest,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.primary),
-                ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: _progress(),
+                minHeight: 6,
+                backgroundColor: AppColors.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.adjust,
-                    size: 16,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.goalSummary(
-                        (_progress() * 100).round(),
-                        _goalRemaining(l10n),
-                        formatNumber(goal.targetWeight),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.adjust,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.goalSummary(
+                      (_progress() * 100).round(),
+                      _goalRemaining(l10n),
+                      formatNumber(goal.targetWeight),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
           if (_goal == null) ...[
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonalIcon(
-                  onPressed: _promptAddGoal,
-                  icon: const Icon(Icons.flag_outlined, size: 18),
-                  label: Text(l10n.addGoal),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                onPressed: _promptAddGoal,
+                icon: const Icon(Icons.flag_outlined, size: 18),
+                label: Text(l10n.addGoal),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
                 ),
               ),
@@ -306,7 +300,7 @@ class _WeightBlockPageState extends State<WeightBlockPage> {
           if (i > 0) const SizedBox(width: 8),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
@@ -319,19 +313,19 @@ class _WeightBlockPageState extends State<WeightBlockPage> {
                     stats[i].label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                    style: textTheme.labelSmall?.copyWith(
                       color: AppColors.textSecondary,
-                      fontSize: 10,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     stats[i].value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(
+                    style: textTheme.titleSmall?.copyWith(
                       color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -464,8 +458,9 @@ class _WeightLineChart extends StatelessWidget {
               getTitlesWidget: (value, meta) => Text(
                 value.toInt().toString(),
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   color: AppColors.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
@@ -496,8 +491,9 @@ class _WeightLineChart extends StatelessWidget {
                   child: Text(
                     formatDayMonth(date),
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       color: AppColors.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 );
@@ -513,7 +509,7 @@ class _WeightLineChart extends StatelessWidget {
                 FlSpot(days[i].toDouble(), entries[i].weightKg),
             ],
             color: AppColors.primary,
-            barWidth: 3,
+            barWidth: 2.5,
             isCurved: false,
             dotData: FlDotData(
               show: showDates,
@@ -527,7 +523,7 @@ class _WeightLineChart extends StatelessWidget {
             ),
             belowBarData: BarAreaData(
               show: true,
-              color: AppColors.primary.withValues(alpha: 0.12),
+              color: AppColors.primary.withValues(alpha: 0.08),
             ),
           ),
         ],

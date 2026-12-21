@@ -36,7 +36,9 @@ class MacroTotalsRow extends StatelessWidget {
           const SizedBox(width: 3),
           Text(
             '$label ${formatNumber(value)}',
-            style: style,
+            style: style?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       );
@@ -58,7 +60,11 @@ class MacroTotalsRow extends StatelessWidget {
             const SizedBox(width: 3),
             Text(
               '${compact ? kcal.round() : formatNumber(kcal)} kcal',
-              style: style?.copyWith(fontWeight: FontWeight.w600),
+              style: style?.copyWith(
+                fontWeight: FontWeight.w500,
+                color: AppColors.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
@@ -165,12 +171,12 @@ class _MiniBar extends StatelessWidget {
     final fraction = goal <= 0 ? 0.0 : (value / goal).clamp(0.0, 1.0);
 
     // Remplissage : une seule couleur, jamais modifiée par un dépassement.
-    // Le libellé est posé dans la barre, sans fond, et toujours dans la même
-    // couleur sombre — volontairement fixée au texte principal du thème clair
-    // plutôt qu'à [AppColors.textPrimary], qui devient presque blanc en thème
-    // sombre.
+    // Sur fond sombre vide, un libellé noir deviendrait illisible ; on garde
+    // un bon contraste tant que la jauge n'a pas couvert le libellé.
     final barColor = AppColors.primary;
-    final labelColor = AppColors.lightTextPrimary;
+    final labelColor = (AppColors.isDark && fraction < 0.18)
+        ? AppColors.darkTextPrimary
+        : AppColors.lightTextPrimary;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -214,7 +220,7 @@ class _MiniBar extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Text(
           _text,
           maxLines: 1,
@@ -223,7 +229,8 @@ class _MiniBar extends StatelessWidget {
           style: textTheme.labelSmall?.copyWith(
             color: over ? AppColors.error : AppColors.textPrimary,
             fontSize: 11,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

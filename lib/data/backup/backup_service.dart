@@ -58,6 +58,24 @@ class BackupService {
         for (final row in await _database.select(_database.dailyGoals).get())
           row.toJson(),
       ],
+      'meal_templates': [
+        for (final row in await _database.select(_database.mealTemplates).get())
+          row.toJson(),
+      ],
+      'meal_template_items': [
+        for (final row
+            in await _database.select(_database.mealTemplateItems).get())
+          row.toJson(),
+      ],
+      'hydration_entries': [
+        for (final row
+            in await _database.select(_database.hydrationEntries).get())
+          row.toJson(),
+      ],
+      'food_photos': [
+        for (final row in await _database.select(_database.foodPhotos).get())
+          row.toJson(),
+      ],
     };
   }
 
@@ -74,6 +92,10 @@ class BackupService {
       await _database.delete(_database.sleepEntries).go();
       await _database.delete(_database.weightEntries).go();
       await _database.delete(_database.weightGoal).go();
+      await _database.delete(_database.hydrationEntries).go();
+      await _database.delete(_database.foodPhotos).go();
+      await _database.delete(_database.mealTemplateItems).go();
+      await _database.delete(_database.mealTemplates).go();
       await _database.delete(_database.mealItems).go();
       await _database.delete(_database.meals).go();
       await _database.delete(_database.dailyGoals).go();
@@ -82,10 +104,13 @@ class BackupService {
 
       for (final row in json['account'] as List) {
         final data = row as Map<String, dynamic>;
-        // Une sauvegarde produite avant l'ajout de la colonne « primaryColor »
-        // (schéma 7 et antérieurs) ne contient pas cette clé : on la complète
-        // avec la valeur par défaut pour que l'import reste possible.
+        // Une sauvegarde produite avant l'ajout des colonnes de préférences
+        // reste importable avec leurs valeurs par défaut.
         data.putIfAbsent('primaryColor', () => '');
+        data.putIfAbsent('blockConfig', () => '');
+        data.putIfAbsent('hydrationGoalMl', () => 2000);
+        data.putIfAbsent('autoBackupEnabled', () => false);
+        data.putIfAbsent('lastAutoBackupAt', () => '');
         await _database
             .into(_database.account)
             .insert(AccountData.fromJson(data).toCompanion(true));
@@ -125,12 +150,35 @@ class BackupService {
             .into(_database.mealItems)
             .insert(MealItem.fromJson(row as Map<String, dynamic>).toCompanion(true));
       }
+      for (final row in (json['meal_templates'] as List?) ?? const []) {
+        await _database
+            .into(_database.mealTemplates)
+            .insert(MealTemplate.fromJson(row as Map<String, dynamic>).toCompanion(true));
+      }
+      for (final row in (json['meal_template_items'] as List?) ?? const []) {
+        await _database
+            .into(_database.mealTemplateItems)
+            .insert(MealTemplateItem.fromJson(row as Map<String, dynamic>).toCompanion(true));
+      }
+      for (final row in (json['hydration_entries'] as List?) ?? const []) {
+        await _database
+            .into(_database.hydrationEntries)
+            .insert(HydrationEntry.fromJson(row as Map<String, dynamic>).toCompanion(true));
+      }
+      for (final row in (json['food_photos'] as List?) ?? const []) {
+        await _database
+            .into(_database.foodPhotos)
+            .insert(FoodPhoto.fromJson(row as Map<String, dynamic>).toCompanion(true));
+      }
     });
   }
 
   void _validate(Map<String, dynamic> json) {
     if (json['app'] != 'suivi') {
       throw const FormatException('invalid_app');
+    }
+    if (json['format'] != 1) {
+      throw const FormatException('invalid_key:format');
     }
     const requiredKeys = [
       'account',

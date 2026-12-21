@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -229,6 +230,120 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appLocalData => 'Triv — données 100% locales';
 
   @override
+  String get hydration => 'Hydratation';
+
+  @override
+  String get waterGoal => 'Objectif d\'eau';
+
+  @override
+  String get waterGoalMl => 'Objectif journalier (ml)';
+
+  @override
+  String get waterCustomAmount => 'Quantité personnalisée (ml)';
+
+  @override
+  String get waterTodayTotal => 'Aujourd\'hui';
+
+  @override
+  String get waterAvg7d => 'Moy. 7 jours';
+
+  @override
+  String get waterGoalReached => 'Objectif atteint';
+
+  @override
+  String waterRemaining(int ml) {
+    return '$ml ml restants';
+  }
+
+  @override
+  String get waterNoEntries => 'Aucune prise aujourd\'hui';
+
+  @override
+  String waterAdded(int ml) {
+    return '+$ml ml ajoutés.';
+  }
+
+  @override
+  String get waterTodayEntries => 'Prises du jour';
+
+  @override
+  String get customizeBlocks => 'Blocs & ordre';
+
+  @override
+  String get customizeBlocksSubtitle => 'Réorganiser ou masquer les blocs';
+
+  @override
+  String get customizeBlocksHint =>
+      'Glissez pour réordonner. Au moins un bloc doit rester visible.';
+
+  @override
+  String get resetOrder => 'Réinitialiser';
+
+  @override
+  String get correlationTitle => 'Calories / Poids (14 j)';
+
+  @override
+  String correlationAvgKcal(int kcal) {
+    return 'Moy. $kcal kcal/j';
+  }
+
+  @override
+  String correlationWeightDelta(String delta) {
+    return 'Poids : $delta kg';
+  }
+
+  @override
+  String get correlationInsufficient =>
+      'Saisissez au moins 2 jours de repas et 2 pesées sur 14 jours pour voir la tendance.';
+
+  @override
+  String correlationDeficitLoss(int delta) {
+    return 'Déficit calorique moyen ($delta kcal/j) cohérent avec une perte de poids.';
+  }
+
+  @override
+  String correlationSurplusGain(int delta) {
+    return 'Surplus calorique moyen (+$delta kcal/j) cohérent avec une prise de poids.';
+  }
+
+  @override
+  String correlationDeficitGain(int delta) {
+    return 'Déficit calorique moyen ($delta kcal/j) mais poids en hausse.';
+  }
+
+  @override
+  String correlationSurplusLoss(int delta) {
+    return 'Surplus calorique moyen (+$delta kcal/j) mais poids en baisse.';
+  }
+
+  @override
+  String get correlationStable =>
+      'Apports proches de l\'objectif et poids stable.';
+
+  @override
+  String get autoBackup => 'Sauvegarde automatique';
+
+  @override
+  String get autoBackupSubtitle => 'Quotidienne · 2 versions max conservées';
+
+  @override
+  String autoBackupLast(String date) {
+    return 'Dernière : $date';
+  }
+
+  @override
+  String get autoBackupNever =>
+      'Aucune sauvegarde automatique encore effectuée';
+
+  @override
+  String get autoBackupNow => 'Sauvegarder maintenant';
+
+  @override
+  String autoBackupDone(int count) {
+    return 'Sauvegarde automatique effectuée ($count/2 conservées).';
+  }
+
+  @override
   String get periodMonth => '1 mois';
 
   @override
@@ -239,6 +354,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get periodAll => 'Tout';
+
+  @override
+  String periodDays(int count) {
+    return '$count jours';
+  }
 
   @override
   String sinceDate(Object date) {
@@ -261,6 +381,36 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get addMeal => 'Ajouter un repas';
+
+  @override
+  String get myMeals => 'Mes repas';
+
+  @override
+  String get noMyMeals =>
+      'Aucun repas enregistré. Créez un modèle pour gagner du temps.';
+
+  @override
+  String get createMyMeal => 'Nouveau modèle';
+
+  @override
+  String get editMyMeal => 'Modifier le modèle';
+
+  @override
+  String get mealTemplateName => 'Nom du modèle';
+
+  @override
+  String get saveAsTemplate => 'Enregistrer dans Mes repas';
+
+  @override
+  String templateSaved(String name) {
+    return 'Modèle « $name » enregistré.';
+  }
+
+  @override
+  String get templateDeleted => 'Modèle supprimé.';
+
+  @override
+  String get useTemplate => 'Utiliser';
 
   @override
   String get backToToday => 'Revenir à aujourd’hui';
@@ -449,10 +599,95 @@ class AppLocalizationsFr extends AppLocalizations {
   String get goalsSaved => 'Objectifs journaliers enregistrés.';
 
   @override
+  String get photosOfDay => 'Photos du jour';
+
+  @override
+  String get photoShortLabel => 'Photo';
+
+  @override
+  String get takePhoto => 'Prendre une photo';
+
+  @override
+  String get chooseFromGallery => 'Choisir dans la galerie';
+
+  @override
+  String allPhotosCount(int count) {
+    return 'Toutes les photos ($count)';
+  }
+
+  @override
+  String get foodPhotosTitle => 'Photos alimentaires';
+
+  @override
+  String get photosMenuTooltip => 'Menu photos';
+
+  @override
+  String get noPhotoForDay => 'Aucune photo ce jour';
+
+  @override
+  String get noPhotoForDayHint => 'Touchez la caméra ou le menu ⋯';
+
+  @override
+  String get noPhotosYet => 'Aucune photo pour l’instant.';
+
+  @override
+  String photosGroupedByDaySummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Classées uniquement par jour · $count photos au total',
+      one: 'Classées uniquement par jour · 1 photo au total',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photoAddedForDay(String date) {
+    return 'Photo ajoutée au $date.';
+  }
+
+  @override
+  String get photoDeleted => 'Photo supprimée.';
+
+  @override
+  String get deletePhotoQuestion => 'Supprimer cette photo ?';
+
+  @override
+  String get deletePhotoButton => 'Supprimer';
+
+  @override
+  String photoStoredForDay(String date) {
+    return 'Rangée dans la journée du $date';
+  }
+
+  @override
+  String get photoFileMissing => 'Fichier image introuvable';
+
+  @override
+  String get photoError => 'Impossible d’ajouter la photo.';
+
+  @override
+  String get yesterdayLabel => 'Hier';
+
+  @override
   String get sleepTitle => 'Sommeil';
 
   @override
   String get newNight => 'Nouvelle nuit';
+
+  @override
+  String get now => 'Maintenant';
 
   @override
   String noEntryYear(Object year) {

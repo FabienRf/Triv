@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n/food_names_fr.dart';
 import '../../core/models/period.dart';
@@ -10,6 +11,9 @@ import 'add_meal_sheet.dart';
 import 'daily_goals_sheet.dart';
 import 'diet_utils.dart';
 import 'diet_widgets.dart';
+import 'food_photo_service.dart';
+import 'food_photos_widgets.dart';
+import 'my_meals_sheet.dart';
 
 /// Bloc Alimentation : suivi journalier des repas et des macronutriments.
 ///
@@ -26,6 +30,7 @@ class DietBlockPage extends StatefulWidget {
 }
 
 class _DietBlockPageState extends State<DietBlockPage> {
+  final FoodPhotoService _photoService = FoodPhotoService();
   DateTime _selected = dateOnly(DateTime.now());
   DateTime _weekMonday = DateUtils.dateOnly(DateTime.now());
   bool _loaded = false;
@@ -33,6 +38,8 @@ class _DietBlockPageState extends State<DietBlockPage> {
   DailyGoal? _goals;
   Map<DateTime, List<MealWithItems>> _mealsByDay = const {};
   Map<DateTime, double> _kcalByDay = const {};
+  Map<DateTime, List<FoodPhoto>> _photosByDay = const {};
+  int _totalPhotosCount = 0;
 
   @override
   void initState() {
@@ -55,17 +62,36 @@ class _DietBlockPageState extends State<DietBlockPage> {
     final weekEnd = weekStart.add(const Duration(days: 6));
 
     final days = [for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i))];
-    final kcal = await widget.database.kcalByDayBetween(weekStart, weekEnd);
-    final mealsByDay = <DateTime, List<MealWithItems>>{};
-    for (final day in days) {
-      mealsByDay[day] = await widget.database.mealsDetailedForDay(day);
+    final weekMeals =
+        await widget.database.mealsDetailedBetween(weekStart, weekEnd);
+    final mealsByDay = <DateTime, List<MealWithItems>>{
+      for (final day in days) day: <MealWithItems>[],
+    };
+    final kcal = <DateTime, double>{};
+    for (final m in weekMeals) {
+      final d = DateTime(m.meal.day.year, m.meal.day.month, m.meal.day.day);
+      mealsByDay[d]?.add(m);
+      kcal[d] = (kcal[d] ?? 0) + m.kcal;
     }
+
+    final weekPhotos =
+        await widget.database.foodPhotosBetween(weekStart, weekEnd);
+    final photosByDay = <DateTime, List<FoodPhoto>>{
+      for (final day in days) day: <FoodPhoto>[],
+    };
+    for (final photo in weekPhotos) {
+      final d = dateOnly(photo.day);
+      photosByDay[d]?.add(photo);
+    }
+    final totalPhotos = await widget.database.totalFoodPhotosCount();
 
     if (!mounted) return;
     setState(() {
       _goals = goals;
       _kcalByDay = kcal;
       _mealsByDay = mealsByDay;
+      _photosByDay = photosByDay;
+      _totalPhotosCount = totalPhotos;
       _loaded = true;
       if (!days.contains(_selected) && (weekStart.isAfter(today) || weekEnd.isBefore(today))) {
         _selected = weekStart;
@@ -136,6 +162,66 @@ class _DietBlockPageState extends State<DietBlockPage> {
     );
   }
 
+  void _openMyMeals() {
+    showMyMealsSheet(
+      context,
+      database: widget.database,
+      day: _selected,
+      onMealSaved: _load,
+    );
+  }
+
+  Future<void> _addFoodPhoto(ImageSource source) async {
+    final l10n = context.l10n;
+    try {
+      final saved = await _photoService.pickAndSave(
+        database: widget.database,
+        day: _selected,
+        source: source,
+      );
+      if (saved == null) return;
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.photoAddedForDay(formatDateLong(saved.day))),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.photoError)),
+      );
+    }
+  }
+
+  void _openAllPhotos() {
+    showFoodPhotosGalleryPage(
+      context,
+      database: widget.database,
+      photoService: _photoService,
+      initialDay: _selected,
+      onChanged: _load,
+    );
+  }
+
+  void _openDayPhoto(int index) {
+    final photos = _photosByDay[_selected] ?? const <FoodPhoto>[];
+    if (photos.isEmpty) return;
+    showFoodPhotoViewerPage(
+      context,
+      photos: photos,
+      initialIndex: index,
+      onDelete: (photo) async {
+        await _photoService.deletePhoto(
+          database: widget.database,
+          photo: photo,
+        );
+        await _load();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -149,6 +235,11 @@ class _DietBlockPageState extends State<DietBlockPage> {
       appBar: AppBar(
         title: Text(l10n.dietTitle),
         actions: [
+          IconButton(
+            onPressed: _openMyMeals,
+            icon: const Icon(Icons.bookmarks_outlined),
+            tooltip: l10n.myMeals,
+          ),
           IconButton(
             onPressed: _openGoals,
             icon: const Icon(Icons.track_changes_outlined),
@@ -177,6 +268,10 @@ class _DietBlockPageState extends State<DietBlockPage> {
               weekDays: _weekDays,
               selected: _selected,
               kcalByDay: _kcalByDay,
+              photoCountByDay: {
+                for (final entry in _photosByDay.entries)
+                  entry.key: entry.value.length,
+              },
               isCurrentWeek: _isCurrentWeek(),
               onSelect: (day) => setState(() => _selected = day),
               onPrevious: () => _shiftWeek(-1),
@@ -201,6 +296,16 @@ class _DietBlockPageState extends State<DietBlockPage> {
                     ),
                   _summaryCard(),
                   const SizedBox(height: 16),
+                  FoodPhotosStrip(
+                    photos: _photosByDay[_selected] ?? const <FoodPhoto>[],
+                    totalCount: _totalPhotosCount,
+                    selectedDay: _selected,
+                    onTakePhoto: () => _addFoodPhoto(ImageSource.camera),
+                    onPickGallery: () => _addFoodPhoto(ImageSource.gallery),
+                    onOpenAllPhotos: _openAllPhotos,
+                    onOpenPhoto: _openDayPhoto,
+                  ),
+                  const SizedBox(height: 20),
                   _section(l10n.mealsOfDay),
                   const SizedBox(height: 8),
                   ..._mealsList(),
@@ -226,7 +331,7 @@ class _DietBlockPageState extends State<DietBlockPage> {
     final isToday = _selected == today;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -241,22 +346,22 @@ class _DietBlockPageState extends State<DietBlockPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
-                  vertical: 2,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   l10n.todayBadge,
                   style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ),
-          if (isToday) const SizedBox(height: 10),
+          if (isToday) const SizedBox(height: 12),
           if (goal == null)
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -355,9 +460,9 @@ class _DietBlockPageState extends State<DietBlockPage> {
   Widget _section(String title) {
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
           ),
     );
   }
@@ -369,6 +474,7 @@ class _WeekStrip extends StatelessWidget {
     required this.weekDays,
     required this.selected,
     required this.kcalByDay,
+    required this.photoCountByDay,
     required this.isCurrentWeek,
     required this.onSelect,
     required this.onPrevious,
@@ -379,6 +485,7 @@ class _WeekStrip extends StatelessWidget {
   final List<DateTime> weekDays;
   final DateTime selected;
   final Map<DateTime, double> kcalByDay;
+  final Map<DateTime, int> photoCountByDay;
   final bool isCurrentWeek;
   final ValueChanged<DateTime> onSelect;
   final VoidCallback onPrevious;
@@ -393,7 +500,7 @@ class _WeekStrip extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -491,10 +598,11 @@ class _WeekStrip extends StatelessWidget {
                               color: day == selected
                                   ? AppColors.onPrimaryContainer
                                   : AppColors.textPrimary,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Text(
                             compactNum(kcalByDay[day] ?? 0),
                             maxLines: 1,
@@ -503,7 +611,34 @@ class _WeekStrip extends StatelessWidget {
                               color: day == selected
                                   ? AppColors.onPrimaryContainer
                                   : AppColors.textSecondary,
-                              fontSize: 9,
+                              fontSize: 10,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            height: 4,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0;
+                                    i < (photoCountByDay[day] ?? 0).clamp(0, 3);
+                                    i++) ...[
+                                  if (i > 0) const SizedBox(width: 2),
+                                  Container(
+                                    width: 3.5,
+                                    height: 3.5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: (day == selected
+                                              ? AppColors.onPrimaryContainer
+                                              : AppColors.primary)
+                                          .withValues(alpha: 0.8),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ],
@@ -532,27 +667,26 @@ class _MealCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final l10n = context.l10n;
     final type = MealType.fromDb(meal.meal.type);
-    final color = mealTypeColor(type);
 
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(mealTypeIcon(type), size: 18, color: color),
+                  Icon(mealTypeIcon(type), size: 18, color: AppColors.textSecondary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       mealTypeLabel(type, l10n),
                       style: textTheme.titleSmall?.copyWith(
                         color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -561,12 +695,14 @@ class _MealCard extends StatelessWidget {
                       formatMealTime(meal.meal.time),
                       style: textTheme.labelMedium?.copyWith(
                         color: AppColors.textSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                   ],
                   Icon(
-                    Icons.keyboard_arrow_right,
+                    Icons.chevron_right,
+                    size: 18,
                     color: AppColors.textSecondary,
                   ),
                 ],

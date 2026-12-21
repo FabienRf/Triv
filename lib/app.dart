@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'core/l10n/app_locale.dart';
+import 'core/theme/account_preferences.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'data/backup/auto_backup_service.dart';
 import 'data/database/app_database.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/home_page.dart';
@@ -27,14 +29,12 @@ class _SuiviAppState extends State<SuiviApp> {
   }
 
   Future<void> _loadPreferences() async {
-    final dark = await widget.database.getDarkMode();
-    themeDarkMode.value = dark;
-    final language = await widget.database.getLanguage();
-    if (AppLanguages.isSupported(language)) {
-      currentLocale.value = Locale(language);
+    await applyAccountPreferences(widget.database);
+    try {
+      await AutoBackupService(database: widget.database).runIfDue();
+    } catch (e, s) {
+      debugPrint('AutoBackupService: échec ($e)\n$s');
     }
-    themePrimaryColor.value =
-        colorFromHex(await widget.database.getPrimaryColor());
   }
 
   @override

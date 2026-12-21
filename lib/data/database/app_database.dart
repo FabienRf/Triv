@@ -20,6 +20,36 @@ class Account extends Table {
   /// Couleur principale choisie par l'utilisateur, en `#RRGGBB`.
   /// Vide = palette par défaut de l'application.
   TextColumn get primaryColor => text().withDefault(const Constant(''))();
+
+  /// Configuration JSON des blocs (ordre et visibilité).
+  TextColumn get blockConfig => text().withDefault(const Constant(''))();
+
+  /// Objectif journalier d'hydratation (en ml).
+  IntColumn get hydrationGoalMl => integer().withDefault(const Constant(2000))();
+
+  /// Sauvegarde automatique planifiée activée.
+  BoolColumn get autoBackupEnabled =>
+      boolean().withDefault(const Constant(false))();
+
+  /// Horodatage ISO-8601 de la dernière sauvegarde automatique réussie.
+  TextColumn get lastAutoBackupAt => text().withDefault(const Constant(''))();
+}
+
+/// Entrées d'hydratation (plusieurs prises possibles par jour).
+class HydrationEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get day => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get amountMl => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Photos alimentaires rattachées uniquement à un jour (indépendantes des repas).
+class FoodPhotos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get day => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get time => text().withDefault(const Constant(''))();
+  TextColumn get path => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class SleepEntries extends Table {
@@ -92,6 +122,56 @@ class DailyGoals extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Modèles réutilisables de repas (« Mes repas »).
+class MealTemplates extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get type => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Lignes d'aliments d'un modèle de repas.
+class MealTemplateItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get templateId =>
+      integer().references(MealTemplates, #id, onDelete: KeyAction.cascade)();
+  IntColumn get foodId =>
+      integer().references(Foods, #id, onDelete: KeyAction.cascade)();
+  RealColumn get quantity => real().withDefault(const Constant(1.0))();
+}
+
+/// Modèle de repas réutilisable complet, avec ses lignes et ses totaux.
+class MealTemplateWithItems {
+  const MealTemplateWithItems({
+    required this.template,
+    required this.items,
+    required this.kcal,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+  });
+
+  final MealTemplate template;
+  final List<MealTemplateItemEntry> items;
+  final double kcal;
+  final double protein;
+  final double fat;
+  final double carbs;
+}
+
+/// Ligne d'un modèle de repas : aliment résolu + quantité.
+class MealTemplateItemEntry {
+  const MealTemplateItemEntry({required this.item, required this.food});
+
+  final MealTemplateItem item;
+  final Food food;
+
+  double get kcal => food.calories * item.quantity;
+  double get protein => food.protein * item.quantity;
+  double get fat => food.fat * item.quantity;
+  double get carbs => food.carbs * item.quantity;
+}
+
 /// Repas complet d'une journée, avec ses lignes d'aliments et ses totaux.
 class MealWithItems {
   const MealWithItems({required this.meal, required this.items, required this.kcal, required this.protein, required this.fat, required this.carbs});
@@ -138,19 +218,35 @@ Future<void> _addColumn(
   );
 }
 
-@DriftDatabase(tables: [Account, SleepEntries, WeightEntries, WeightGoal, Foods, Meals, MealItems, DailyGoals])
+@DriftDatabase(tables: [
+  Account,
+  SleepEntries,
+  WeightEntries,
+  WeightGoal,
+  Foods,
+  Meals,
+  MealItems,
+  DailyGoals,
+  MealTemplates,
+  MealTemplateItems,
+  HydrationEntries,
+  FoodPhotos,
+])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+        },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
         },
         onUpgrade: (m, from, to) async {
           if (from < 3) {
@@ -195,6 +291,40 @@ class AppDatabase extends _$AppDatabase {
               'primary_color',
               'TEXT NOT NULL DEFAULT ""',
             );
+          }
+          if (from < 9) {
+            await m.createTable(mealTemplates);
+            await m.createTable(mealTemplateItems);
+          }
+          if (from < 10) {
+            await _addColumn(
+              m,
+              'account',
+              'block_config',
+              'TEXT NOT NULL DEFAULT ""',
+            );
+            await _addColumn(
+              m,
+              'account',
+              'hydration_goal_ml',
+              'INTEGER NOT NULL DEFAULT 2000',
+            );
+            await _addColumn(
+              m,
+              'account',
+              'auto_backup_enabled',
+              'INTEGER NOT NULL DEFAULT 0',
+            );
+            await _addColumn(
+              m,
+              'account',
+              'last_auto_backup_at',
+              'TEXT NOT NULL DEFAULT ""',
+            );
+            await m.createTable(hydrationEntries);
+          }
+          if (from < 11) {
+            await m.createTable(foodPhotos);
           }
         },
       );
@@ -374,6 +504,168 @@ class AppDatabase extends _$AppDatabase {
           .write(AccountCompanion(primaryColor: Value(hex)));
     }
   }
+
+  Future<void> _upsertAccount(AccountCompanion companion) async {
+    final existing = await (select(account)..limit(1)).getSingleOrNull();
+    if (existing == null) {
+      await into(account).insert(companion.copyWith(id: const Value(1)));
+    } else {
+      await (update(account)..where((t) => t.id.equals(existing.id)))
+          .write(companion);
+    }
+  }
+
+  Future<String> getBlockConfig() async {
+    final row = await accountRow();
+    return row?.blockConfig ?? '';
+  }
+
+  Future<void> setBlockConfig(String configJson) =>
+      _upsertAccount(AccountCompanion(blockConfig: Value(configJson)));
+
+  Future<int> getHydrationGoalMl() async {
+    final row = await accountRow();
+    return row?.hydrationGoalMl ?? 2000;
+  }
+
+  Future<void> setHydrationGoalMl(int ml) =>
+      _upsertAccount(AccountCompanion(hydrationGoalMl: Value(ml)));
+
+  Future<bool> getAutoBackupEnabled() async {
+    final row = await accountRow();
+    return row?.autoBackupEnabled ?? false;
+  }
+
+  Future<void> setAutoBackupEnabled(bool enabled) =>
+      _upsertAccount(AccountCompanion(autoBackupEnabled: Value(enabled)));
+
+  Future<String> getLastAutoBackupAt() async {
+    final row = await accountRow();
+    return row?.lastAutoBackupAt ?? '';
+  }
+
+  Future<void> setLastAutoBackupAt(String isoTimestamp) =>
+      _upsertAccount(AccountCompanion(lastAutoBackupAt: Value(isoTimestamp)));
+
+  // ---------------------------------------------------------------------
+  // Hydratation
+  // ---------------------------------------------------------------------
+
+  Future<List<HydrationEntry>> hydrationEntriesForDay(DateTime day) {
+    final d = DateTime(day.year, day.month, day.day);
+    return (select(hydrationEntries)
+          ..where((t) => t.day.equals(d))
+          ..orderBy([(t) => OrderingTerm.desc(t.id)]))
+        .get();
+  }
+
+  Future<int> hydrationTotalForDay(DateTime day) async {
+    final entries = await hydrationEntriesForDay(day);
+    var total = 0;
+    for (final e in entries) {
+      total += e.amountMl;
+    }
+    return total;
+  }
+
+  Future<Map<DateTime, int>> hydrationTotalsBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final s = DateTime(start.year, start.month, start.day);
+    final e = DateTime(end.year, end.month, end.day);
+    final rows = await (select(hydrationEntries)
+          ..where((t) =>
+              t.day.isBiggerOrEqualValue(s) &
+              t.day.isSmallerOrEqualValue(e)))
+        .get();
+    final totals = <DateTime, int>{};
+    for (final row in rows) {
+      final d = DateTime(row.day.year, row.day.month, row.day.day);
+      totals[d] = (totals[d] ?? 0) + row.amountMl;
+    }
+    return totals;
+  }
+
+  Future<int> addHydrationEntry({
+    required DateTime day,
+    required int amountMl,
+  }) {
+    final d = DateTime(day.year, day.month, day.day);
+    return into(hydrationEntries).insert(
+      HydrationEntriesCompanion.insert(
+        day: Value(d),
+        amountMl: amountMl,
+      ),
+    );
+  }
+
+  Future<void> deleteHydrationEntry(int id) =>
+      (delete(hydrationEntries)..where((t) => t.id.equals(id))).go();
+
+  // ---------------------------------------------------------------------
+  // Photos alimentaires (rattachées uniquement au jour)
+  // ---------------------------------------------------------------------
+
+  Future<List<FoodPhoto>> foodPhotosForDay(DateTime day) {
+    final d = DateTime(day.year, day.month, day.day);
+    return (select(foodPhotos)
+          ..where((t) => t.day.equals(d))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.time),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+  }
+
+  Future<List<FoodPhoto>> foodPhotosBetween(DateTime start, DateTime end) {
+    final s = DateTime(start.year, start.month, start.day);
+    final e = DateTime(end.year, end.month, end.day);
+    return (select(foodPhotos)
+          ..where((t) =>
+              t.day.isBiggerOrEqualValue(s) & t.day.isSmallerOrEqualValue(e))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.day),
+            (t) => OrderingTerm.asc(t.time),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+  }
+
+  Future<List<FoodPhoto>> allFoodPhotos() {
+    return (select(foodPhotos)
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.day),
+            (t) => OrderingTerm.asc(t.time),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+  }
+
+  Future<int> totalFoodPhotosCount() async {
+    final countExp = foodPhotos.id.count();
+    final query = selectOnly(foodPhotos)..addColumns([countExp]);
+    final row = await query.getSingle();
+    return row.read(countExp) ?? 0;
+  }
+
+  Future<FoodPhoto> addFoodPhoto({
+    required DateTime day,
+    required String time,
+    required String path,
+  }) {
+    final d = DateTime(day.year, day.month, day.day);
+    return into(foodPhotos).insertReturning(
+      FoodPhotosCompanion.insert(
+        day: Value(d),
+        time: Value(time),
+        path: path,
+      ),
+    );
+  }
+
+  Future<void> deleteFoodPhoto(int id) =>
+      (delete(foodPhotos)..where((t) => t.id.equals(id))).go();
 
   // ---------------------------------------------------------------------
   // Sommeil
@@ -734,60 +1026,98 @@ class AppDatabase extends _$AppDatabase {
   /// Total (kcal, protéines, lipides, glucides) pour un jour donné.
   Future<({double kcal, double protein, double fat, double carbs})>
       totalsForDay(DateTime day) async {
-    final meals = await mealsForDay(day);
+    final detailed = await mealsDetailedForDay(day);
     var kcal = 0.0;
     var protein = 0.0;
     var fat = 0.0;
     var carbs = 0.0;
-    for (final meal in meals) {
-      final items = await mealItemsForMeal(meal.id);
-      for (final item in items) {
-        final food = await foodForId(item.foodId);
-        if (food == null) continue;
-        kcal += food.calories * item.quantity;
-        protein += food.protein * item.quantity;
-        fat += food.fat * item.quantity;
-        carbs += food.carbs * item.quantity;
-      }
+    for (final m in detailed) {
+      kcal += m.kcal;
+      protein += m.protein;
+      fat += m.fat;
+      carbs += m.carbs;
     }
     return (kcal: kcal, protein: protein, fat: fat, carbs: carbs);
+  }
+
+  /// Hydrate une liste de repas avec leurs lignes d'aliments et totaux en
+  /// deux requêtes groupées (évite le schéma N+1).
+  Future<List<MealWithItems>> _hydrateMeals(List<Meal> mealRows) async {
+    if (mealRows.isEmpty) return const [];
+    final mealIds = [for (final m in mealRows) m.id];
+    final items = await (select(mealItems)
+          ..where((t) => t.mealId.isIn(mealIds))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+
+    final foodIds = items.map((i) => i.foodId).toSet().toList();
+    final foodMap = <int, Food>{};
+    if (foodIds.isNotEmpty) {
+      final foodRows =
+          await (select(foods)..where((t) => t.id.isIn(foodIds))).get();
+      for (final f in foodRows) {
+        foodMap[f.id] = f;
+      }
+    }
+
+    final itemsByMeal = <int, List<MealItemEntry>>{};
+    for (final item in items) {
+      final food = foodMap[item.foodId];
+      if (food == null) continue;
+      itemsByMeal
+          .putIfAbsent(item.mealId, () => [])
+          .add(MealItemEntry(item: item, food: food));
+    }
+
+    return [
+      for (final meal in mealRows)
+        _buildMealWithItems(meal, itemsByMeal[meal.id] ?? const []),
+    ];
+  }
+
+  MealWithItems _buildMealWithItems(Meal meal, List<MealItemEntry> entries) {
+    var kcal = 0.0;
+    var protein = 0.0;
+    var fat = 0.0;
+    var carbs = 0.0;
+    for (final e in entries) {
+      kcal += e.kcal;
+      protein += e.protein;
+      fat += e.fat;
+      carbs += e.carbs;
+    }
+    return MealWithItems(
+      meal: meal,
+      items: entries,
+      kcal: kcal,
+      protein: protein,
+      fat: fat,
+      carbs: carbs,
+    );
   }
 
   /// Repas détaillés d'un jour (avec aliments résolus et totaux),
   /// classés chronologiquement (par id = ordre de saisie).
   Future<List<MealWithItems>> mealsDetailedForDay(DateTime day) async {
-    final meals = await mealsForDay(day);
-    final result = <MealWithItems>[];
-    for (final meal in meals) {
-      final items = await mealItemsForMeal(meal.id);
-      final entries = <MealItemEntry>[];
-      for (final item in items) {
-        final food = await foodForId(item.foodId);
-        if (food == null) continue;
-        entries.add(MealItemEntry(item: item, food: food));
-      }
-      var kcal = 0.0;
-      var protein = 0.0;
-      var fat = 0.0;
-      var carbs = 0.0;
-      for (final e in entries) {
-        kcal += e.kcal;
-        protein += e.protein;
-        fat += e.fat;
-        carbs += e.carbs;
-      }
-      result.add(
-        MealWithItems(
-          meal: meal,
-          items: entries,
-          kcal: kcal,
-          protein: protein,
-          fat: fat,
-          carbs: carbs,
-        ),
-      );
-    }
-    return result;
+    final rows = await mealsForDay(day);
+    return _hydrateMeals(rows);
+  }
+
+  /// Repas détaillés sur une plage de dates inclusive `[start, end]`,
+  /// classés par ordre de saisie.
+  Future<List<MealWithItems>> mealsDetailedBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final s = DateTime(start.year, start.month, start.day);
+    final e = DateTime(end.year, end.month, end.day);
+    final rows = await (select(meals)
+          ..where((t) =>
+              t.day.isBiggerOrEqualValue(s) &
+              t.day.isSmallerOrEqualValue(e))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return _hydrateMeals(rows);
   }
 
   /// Totaux calendaires (date -> kcal) sur une plage.
@@ -795,30 +1125,126 @@ class AppDatabase extends _$AppDatabase {
     DateTime start,
     DateTime end,
   ) async {
-    final rows = await (select(meals)
-          ..where((t) =>
-              t.day.isBiggerOrEqualValue(start) &
-              t.day.isSmallerOrEqualValue(end)))
-        .get();
-    final byDay = <DateTime, List<Meal>>{};
-    for (final meal in rows) {
-      final d = DateTime(meal.day.year, meal.day.month, meal.day.day);
-      byDay.putIfAbsent(d, () => []).add(meal);
-    }
+    final detailed = await mealsDetailedBetween(start, end);
     final map = <DateTime, double>{};
-    for (final entry in byDay.entries) {
-      var kcal = 0.0;
-      for (final meal in entry.value) {
-        final items = await mealItemsForMeal(meal.id);
-        for (final item in items) {
-          final food = await foodForId(item.foodId);
-          if (food == null) continue;
-          kcal += food.calories * item.quantity;
-        }
-      }
-      map[entry.key] = kcal;
+    for (final m in detailed) {
+      final d = DateTime(m.meal.day.year, m.meal.day.month, m.meal.day.day);
+      map[d] = (map[d] ?? 0) + m.kcal;
     }
     return map;
+  }
+
+  // ---------------------------------------------------------------------
+  // Modèles réutilisables de repas (« Mes repas »)
+  // ---------------------------------------------------------------------
+
+  Future<List<MealTemplateWithItems>> allMealTemplatesDetailed() async {
+    final rows = await (select(mealTemplates)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .get();
+    if (rows.isEmpty) return const [];
+
+    final templateIds = [for (final t in rows) t.id];
+    final items = await (select(mealTemplateItems)
+          ..where((t) => t.templateId.isIn(templateIds))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+
+    final foodIds = items.map((i) => i.foodId).toSet().toList();
+    final foodMap = <int, Food>{};
+    if (foodIds.isNotEmpty) {
+      final foodRows =
+          await (select(foods)..where((t) => t.id.isIn(foodIds))).get();
+      for (final f in foodRows) {
+        foodMap[f.id] = f;
+      }
+    }
+
+    final itemsByTemplate = <int, List<MealTemplateItemEntry>>{};
+    for (final item in items) {
+      final food = foodMap[item.foodId];
+      if (food == null) continue;
+      itemsByTemplate
+          .putIfAbsent(item.templateId, () => [])
+          .add(MealTemplateItemEntry(item: item, food: food));
+    }
+
+    return [
+      for (final tpl in rows)
+        _buildTemplateWithItems(tpl, itemsByTemplate[tpl.id] ?? const []),
+    ];
+  }
+
+  MealTemplateWithItems _buildTemplateWithItems(
+    MealTemplate template,
+    List<MealTemplateItemEntry> entries,
+  ) {
+    var kcal = 0.0;
+    var protein = 0.0;
+    var fat = 0.0;
+    var carbs = 0.0;
+    for (final e in entries) {
+      kcal += e.kcal;
+      protein += e.protein;
+      fat += e.fat;
+      carbs += e.carbs;
+    }
+    return MealTemplateWithItems(
+      template: template,
+      items: entries,
+      kcal: kcal,
+      protein: protein,
+      fat: fat,
+      carbs: carbs,
+    );
+  }
+
+  Future<int> saveMealTemplate({
+    int? id,
+    required String name,
+    required String type,
+    required List<({Food food, double quantity})> items,
+  }) async {
+    return transaction(() async {
+      late final int templateId;
+      if (id != null) {
+        await (update(mealTemplates)..where((t) => t.id.equals(id))).write(
+          MealTemplatesCompanion(
+            name: Value(name),
+            type: Value(type),
+          ),
+        );
+        await (delete(mealTemplateItems)
+              ..where((t) => t.templateId.equals(id)))
+            .go();
+        templateId = id;
+      } else {
+        templateId = await into(mealTemplates).insert(
+          MealTemplatesCompanion.insert(
+            name: name,
+            type: type,
+          ),
+        );
+      }
+      for (final entry in items) {
+        await into(mealTemplateItems).insert(
+          MealTemplateItemsCompanion.insert(
+            templateId: templateId,
+            foodId: entry.food.id,
+            quantity: Value(entry.quantity),
+          ),
+        );
+      }
+      return templateId;
+    });
+  }
+
+  Future<void> deleteMealTemplate(int id) async {
+    await transaction(() async {
+      await (delete(mealTemplateItems)..where((t) => t.templateId.equals(id)))
+          .go();
+      await (delete(mealTemplates)..where((t) => t.id.equals(id))).go();
+    });
   }
 
   // ---------------------------------------------------------------------

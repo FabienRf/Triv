@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Permet de photographier ce que vous mangez pour les archiver par jour.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Permet d’importer une photo alimentaire depuis votre galerie.</string>
 </dict>
 </plist>

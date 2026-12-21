@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -229,6 +230,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLocalData => 'Triv — 100% local data';
 
   @override
+  String get hydration => 'Hydration';
+
+  @override
+  String get waterGoal => 'Water goal';
+
+  @override
+  String get waterGoalMl => 'Daily goal (ml)';
+
+  @override
+  String get waterCustomAmount => 'Custom amount (ml)';
+
+  @override
+  String get waterTodayTotal => 'Today';
+
+  @override
+  String get waterAvg7d => '7-day avg';
+
+  @override
+  String get waterGoalReached => 'Goal reached';
+
+  @override
+  String waterRemaining(int ml) {
+    return '$ml ml left';
+  }
+
+  @override
+  String get waterNoEntries => 'No water logged today';
+
+  @override
+  String waterAdded(int ml) {
+    return '+$ml ml added.';
+  }
+
+  @override
+  String get waterTodayEntries => 'Today\'s entries';
+
+  @override
+  String get customizeBlocks => 'Blocks & order';
+
+  @override
+  String get customizeBlocksSubtitle => 'Reorder or hide blocks';
+
+  @override
+  String get customizeBlocksHint =>
+      'Drag to reorder. At least one block must stay visible.';
+
+  @override
+  String get resetOrder => 'Reset';
+
+  @override
+  String get correlationTitle => 'Calories / Weight (14d)';
+
+  @override
+  String correlationAvgKcal(int kcal) {
+    return 'Avg $kcal kcal/d';
+  }
+
+  @override
+  String correlationWeightDelta(String delta) {
+    return 'Weight: $delta kg';
+  }
+
+  @override
+  String get correlationInsufficient =>
+      'Log at least 2 days of meals and 2 weigh-ins over 14 days to see the trend.';
+
+  @override
+  String correlationDeficitLoss(int delta) {
+    return 'Average calorie deficit ($delta kcal/d) aligns with weight loss.';
+  }
+
+  @override
+  String correlationSurplusGain(int delta) {
+    return 'Average calorie surplus (+$delta kcal/d) aligns with weight gain.';
+  }
+
+  @override
+  String correlationDeficitGain(int delta) {
+    return 'Average calorie deficit ($delta kcal/d) yet weight increased.';
+  }
+
+  @override
+  String correlationSurplusLoss(int delta) {
+    return 'Average calorie surplus (+$delta kcal/d) yet weight decreased.';
+  }
+
+  @override
+  String get correlationStable => 'Intake close to goal and stable weight.';
+
+  @override
+  String get autoBackup => 'Scheduled backup';
+
+  @override
+  String get autoBackupSubtitle => 'Daily · keeps at most 2 versions';
+
+  @override
+  String autoBackupLast(String date) {
+    return 'Last: $date';
+  }
+
+  @override
+  String get autoBackupNever => 'No automatic backup yet';
+
+  @override
+  String get autoBackupNow => 'Back up now';
+
+  @override
+  String autoBackupDone(int count) {
+    return 'Automatic backup completed ($count/2 kept).';
+  }
+
+  @override
   String get periodMonth => '1 month';
 
   @override
@@ -239,6 +352,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get periodAll => 'All';
+
+  @override
+  String periodDays(int count) {
+    return '$count days';
+  }
 
   @override
   String sinceDate(Object date) {
@@ -261,6 +379,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addMeal => 'Add a meal';
+
+  @override
+  String get myMeals => 'My meals';
+
+  @override
+  String get noMyMeals => 'No saved meals yet. Create a template to save time.';
+
+  @override
+  String get createMyMeal => 'New template';
+
+  @override
+  String get editMyMeal => 'Edit template';
+
+  @override
+  String get mealTemplateName => 'Template name';
+
+  @override
+  String get saveAsTemplate => 'Save to My meals';
+
+  @override
+  String templateSaved(String name) {
+    return 'Template \"$name\" saved.';
+  }
+
+  @override
+  String get templateDeleted => 'Template deleted.';
+
+  @override
+  String get useTemplate => 'Use';
 
   @override
   String get backToToday => 'Back to today';
@@ -448,10 +595,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsSaved => 'Daily goals saved.';
 
   @override
+  String get photosOfDay => 'Photos of the day';
+
+  @override
+  String get photoShortLabel => 'Photo';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get chooseFromGallery => 'Choose from gallery';
+
+  @override
+  String allPhotosCount(int count) {
+    return 'All photos ($count)';
+  }
+
+  @override
+  String get foodPhotosTitle => 'Food photos';
+
+  @override
+  String get photosMenuTooltip => 'Photos menu';
+
+  @override
+  String get noPhotoForDay => 'No photos for this day';
+
+  @override
+  String get noPhotoForDayHint => 'Tap the camera or the ⋯ menu';
+
+  @override
+  String get noPhotosYet => 'No photos yet.';
+
+  @override
+  String photosGroupedByDaySummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Grouped by day only · $count photos total',
+      one: 'Grouped by day only · 1 photo total',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photoAddedForDay(String date) {
+    return 'Photo added to $date.';
+  }
+
+  @override
+  String get photoDeleted => 'Photo deleted.';
+
+  @override
+  String get deletePhotoQuestion => 'Delete this photo?';
+
+  @override
+  String get deletePhotoButton => 'Delete';
+
+  @override
+  String photoStoredForDay(String date) {
+    return 'Stored in day $date';
+  }
+
+  @override
+  String get photoFileMissing => 'Image file not found';
+
+  @override
+  String get photoError => 'Could not add the photo.';
+
+  @override
+  String get yesterdayLabel => 'Yesterday';
+
+  @override
   String get sleepTitle => 'Sleep';
 
   @override
   String get newNight => 'New night';
+
+  @override
+  String get now => 'Now';
 
   @override
   String noEntryYear(Object year) {

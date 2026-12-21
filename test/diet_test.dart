@@ -324,7 +324,7 @@ void main() {
 
     final version =
         (await db.customSelect('PRAGMA user_version').get()).single;
-    expect(version.read<int>('user_version'), 8);
+    expect(version.read<int>('user_version'), db.schemaVersion);
 
     await db.close();
     await dir.delete(recursive: true);
